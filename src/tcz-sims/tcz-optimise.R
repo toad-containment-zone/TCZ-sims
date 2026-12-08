@@ -12,9 +12,11 @@
 # Set SMOKE <- TRUE before sourcing to check the plumbing quickly (5 candidates, tiny run counts).
 
 if (!exists("SMOKE")) SMOKE <- FALSE
+# a full run needs the maintenance rates (the "maintenance" sheet of the fencing workbook, load-data.R)
 
 source("src/tcz-sims/tcz-setup.R")
 source("src/tcz-sims/optimise-functions.R")
+if (!SMOKE && is.null(maint.rates)) stop("No maintenance rates: add the 'maintenance' sheet to the fencing workbook")
 
 out.dir <- if (SMOKE) "out/optimisation/smoke" else "out/optimisation"
 dir.create(out.dir, recursive = TRUE, showWarnings = FALSE)
@@ -36,7 +38,8 @@ stopifnot(identical(apply_design(st, none), st),
 summarise_design <- function(name, ev, remove) {
   data.frame(design = name,
              units.retained = sum(tcz.rows & !remove),
-             capital = design_cost(tcz.units.sim, remove),
+             capital = design_capital(tcz.units.sim, remove),
+             maintenance = design_maintenance(tcz.units.sim, remove),
              erad.cost = mean(ev$erad.cost),
              cost = design_cost(tcz.units.sim, remove, eradication = mean(ev$erad.cost)),
              erad.events = mean(ev$n.erad),
@@ -80,14 +83,14 @@ summary.tab$py.avoided <- summary.tab$py.total[1] - summary.tab$py.total
 summary.tab$ce.per.million <- ifelse(summary.tab$cost > 0, summary.tab$py.avoided / (summary.tab$cost / 1e6), NA)
 print(summary.tab)
 
-design <- data.frame(tcz.units.sim[tcz.rows, c("unit_id", "control.type", "cost", "candidate")],
+design <- data.frame(tcz.units.sim[tcz.rows, c("unit_id", "control.type", "cost", "maint.cost", "rank.cost", "candidate")],
                      retained = !greedy$remove[tcz.rows])
 design$names <- st_drop_geometry(tcz.units)$names[match(design$unit_id, tcz.units$unit_id)]
 
-# check: each candidate tested once; capital cost removed adds up
+# check: each candidate tested once; capital + maintenance removed adds up
 stopifnot(!anyDuplicated(greedy$log$unit_id),
           isTRUE(all.equal(design_cost(tcz.units.sim, none) - design_cost(tcz.units.sim, greedy$remove),
-                           sum(design$cost[!design$retained], na.rm = TRUE))))
+                           sum(design$rank.cost[!design$retained], na.rm = TRUE))))
 
 write.csv(greedy$log, file.path(out.dir, "greedy-log.csv"), row.names = FALSE)
 write.csv(greedy$restorations, file.path(out.dir, "restorations.csv"), row.names = FALSE)

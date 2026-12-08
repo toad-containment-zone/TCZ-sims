@@ -21,6 +21,8 @@
 #      any member is on the fence-lengths sheet, else tank. "Nothing"-status records (no works)
 #      are controlled points with $0 cost.
 #   4. candidate = cost > 0: only units with a cost are ever removed by the greedy optimiser.
+#      add_maintenance() (below) widens this once maintenance is costed: every unit that costs
+#      anything over the horizon, "Nothing" units included, is a candidate.
 #
 # Inputs:  tcz.sites (sf, the audit, with X_record_id/name_of_site/X_status),
 #          costs (ParentID + Cost/Site), fence.lengths (Site.ID/Fence/distance/n.gates/erad.units)
@@ -140,3 +142,40 @@ build_tcz_units <- function(tcz.sites, costs, fence.lengths, enclosures = fence.
 }
 
 name_of_site_lookup <- function(sites, ids) sites$name_of_site[match(ids, sites$X_record_id)]
+
+# 50-year maintenance cost of each unit (project lead, 2026-12-08). Undiscounted, like the
+# eradication costs:
+#   - each year costs a percentage of the unit's installation value, by control type;
+#   - the unit is replaced at its installation value at the end of each asset life that falls inside
+#     the horizon (life 25 in 50 years -> 1 replacement, at year 25; life 20 -> 2);
+#   - units with no installation cost ("Nothing" sites, which need no works now but will need
+#     maintenance and replacement) take the median installation cost of costed units of the same
+#     control type as their value.
+# `rates`: one row per control type (tank, fence) with annual.pct (% of installation value a year)
+# and life.years, from the "maintenance" sheet of the fencing workbook (load-data.R). NULL = no
+# rates yet: maintenance is $0 and candidates stay the costed units.
+# Adds install.value, value.source ("costed" / "typical"), maint.cost, rank.cost (installation +
+# maintenance; the optimiser's ranking cost) and resets candidate to rank.cost > 0.
+add_maintenance <- function(units, rates, years = 50) {
+  costed <- units$cost > 0
+  typical <- tapply(units$cost[costed], units$control.type[costed], median)
+  units$value.source <- ifelse(costed, "costed", "typical")
+  units$install.value <- ifelse(costed, units$cost, unname(typical[units$control.type]))
+  if (is.null(rates)) {
+    units$maint.cost <- 0
+  } else {
+    r <- rates[match(units$control.type, rates$control.type), ]
+    if (anyNA(r$annual.pct) || anyNA(r$life.years))
+      stop("maintenance sheet has no rate for control type(s): ",
+           paste(unique(units$control.type[is.na(r$annual.pct) | is.na(r$life.years)]), collapse = ", "))
+    stopifnot(all(r$annual.pct >= 0), all(r$life.years > 0), !anyNA(units$install.value))
+    n.replace <- pmax(ceiling(years / r$life.years) - 1, 0)
+    units$maint.cost <- units$install.value * (r$annual.pct / 100 * years + n.replace)
+  }
+  units$rank.cost <- units$cost + units$maint.cost
+  units$candidate <- units$rank.cost > 0
+  cat(sprintf("  Maintenance over %d years: $%s (%d units costed at a typical value), %d candidates\n",
+              years, format(round(sum(units$maint.cost)), big.mark = ","),
+              sum(!costed & units$maint.cost > 0), sum(units$candidate)))
+  units
+}

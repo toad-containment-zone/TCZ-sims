@@ -203,14 +203,27 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      - SILO cache freshness and the reference years: **checked 2026-12-08**. The cache is
        complete, and 2002–2026 runs to the last complete season.
 4. **Remaining optimisation updates and final runs** (`src/tcz-sims/`).
-   - **Maintenance costs:** a 50-year maintenance cost for each fence and tank, added to its
-     capital cost.
-     - Fences probably scale with length and gates (`distance` and `n.gates` are already on the
-       units); tanks get a per-unit figure.
-     - Replace the flat `design_cost(maintenance.per.year=)` hook with a per-unit column built in
-       `build_tcz_units()` from the cost workbook.
+   - **Maintenance costs.** **Code done 2026-12-08; the rates are still needed.** Decisions (the lead,
+     2026-12-08):
+     - A unit's 50-year maintenance = its installation value × (annual % × 50 + replacements).
+       The annual % and the asset life are set per control type (tank, fence). Each life that ends
+       inside the 50 years adds a replacement at the installation value. Costs are undiscounted,
+       like eradication.
+     - "Nothing" units (no works now, but they will need repairs and replacement) are costed
+       too. They take the median installation cost of costed units of their type as their value
+       (64 units at $60,225 today), until the register review says which sites need what (Q8).
+     - Every unit with a cost over the horizon is a candidate, "Nothing" units included (261,
+       against 197 before). Dropping one stops its upkeep, and the model treats it as open water
+       straight away, which is the cautious choice.
+     - `add_maintenance()` (`build-tcz-units.R`) adds `install.value`, `maint.cost` and
+       `rank.cost` (installation + maintenance). `design_cost()` now sums capital, maintenance
+       and eradication; the flat `maintenance.per.year` hook is gone.
+     - **Rates:** a `maintenance` sheet in the fencing workbook, with columns `control.type`
+       (tank, fence), `annual-maintenance-pct` and `life-years`. Until it exists, maintenance is
+       $0, and `tcz-optimise.R` runs only as a smoke test.
    - **Rank on whole-life cost.** Rank on capital + maintenance + expected eradication cost, not
-     capital alone. At the old $37,469 rate, eradication was most of the fences' cost ($18.3M
+     capital alone. **Half done 2026-12-08:** the screening order and best-value restoration now
+     use `rank.cost` (installation + maintenance); the expected eradication cost is still to add. At the old $37,469 rate, eradication was most of the fences' cost ($18.3M
      against $16.5M of capital in the full design). At $19,547 it scales to about $9.5M, still a
      large share (the response counts are from the old calibration and get rerun in Phase 4).
      - `eval_design()` must return eradication events per fence row, not just their sum.

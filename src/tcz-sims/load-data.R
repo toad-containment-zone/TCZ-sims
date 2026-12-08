@@ -57,6 +57,20 @@ erad.param <- setNames(suppressWarnings(as.numeric(erad.days[[2]])), erad.days[[
 erad.fail.prob <- 1 - pbinom(1, size = round(erad.param[["N_0"]]),
                              prob = (1 - erad.param[["detection-probability"]])^erad.param[["n-days"]])
 stopifnot(is.finite(erad.fail.prob), erad.fail.prob > 0, erad.fail.prob < 1)
+# maintenance: the fencing workbook's "maintenance" sheet, one row per control type (tank, fence):
+# annual maintenance as a % of installation cost, and asset life in years (project lead, 2026-12-08;
+# see add_maintenance() in build-tcz-units.R). Until the sheet exists maintenance is costed at $0,
+# and tcz-optimise.R refuses a full run.
+fence.wb <- file.path(data.dir, "optimisation-data/Draft QRA data - Fencing unit rates.xlsx")
+maint.rates <- if ("maintenance" %in% readxl::excel_sheets(fence.wb)) {
+  readxl::read_xlsx(fence.wb, sheet = "maintenance") |>
+    transmute(control.type = tolower(trimws(`control.type`)),
+              annual.pct = as.numeric(`annual-maintenance-pct`),
+              life.years = as.numeric(`life-years`))
+} else {
+  warning("No 'maintenance' sheet in the fencing workbook: maintenance is costed at $0")
+  NULL
+}
 message(sprintf("Eradication: %.2f nights per response, $%s per erad-unit, P(failure) = %.3f",
                 erad.param[["n-days"]], format(round(erad.cost.per.unit), big.mark = ","), erad.fail.prob))
 
@@ -131,6 +145,7 @@ lagrange.filtered <- old.lagrange.points |>
 # 3. Intervention units for tcz-sims.R: audit records merged within 100 m and into fenced
 #    enclosures, with summed costs (see build-tcz-units.R)
 tcz.units <- build_tcz_units(tcz.sites, tcz.costs, fence.lengths) |>
+  add_maintenance(maint.rates) |>
   mutate(origin_des = "Manmade", inside_tcz = TRUE)
 write.csv(st_drop_geometry(tcz.units), "out/tcz-units.csv", row.names = FALSE)
 tcz.units <- tcz.units |> select(-X, -Y) |> st_transform(4326) # X/Y are re-added below

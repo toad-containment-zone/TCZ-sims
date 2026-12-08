@@ -64,21 +64,24 @@ eval_design <- function(st, pairs, n, gens = 50, stop.on.target = TRUE, seed = 1
   do.call(rbind, res)
 }
 
-# total design cost over the horizon: capital for retained units, plus recurrent costs (0 until there
-# are figures) and the run-mean eradication cost (eval_design()'s erad.cost, fence by fence)
-design_cost <- function(units.sim, remove, years = 50, maintenance.per.year = 0, eradication = 0) {
-  kept <- !is.na(units.sim$unit_id) & !remove
-  capital <- sum(units.sim$cost[kept], na.rm = TRUE)
-  capital + maintenance.per.year * sum(kept) * years + eradication
-}
+# total design cost over the horizon: capital and 50-year maintenance (add_maintenance(),
+# build-tcz-units.R) for retained units, plus the run-mean eradication cost (eval_design()'s
+# erad.cost, fence by fence). design_capital() and design_maintenance() give the parts.
+design_capital <- function(units.sim, remove)
+  sum(units.sim$cost[!is.na(units.sim$unit_id) & !remove], na.rm = TRUE)
+design_maintenance <- function(units.sim, remove)
+  sum(units.sim$maint.cost[!is.na(units.sim$unit_id) & !remove], na.rm = TRUE)
+design_cost <- function(units.sim, remove, eradication = 0)
+  design_capital(units.sim, remove) + design_maintenance(units.sim, remove) + eradication
 
-# backward greedy search (single pass, most expensive first). A candidate whose removal produces any
+# backward greedy search (single pass, most expensive first by rank.cost: installation + 50-year
+# maintenance, add_maintenance()). A candidate whose removal produces any
 # breach in n.screen runs is kept and never retested. The final design is confirmed with n.confirm
 # runs on a separate seed block; while that finds breaches, one removed unit is restored and the
 # design re-confirmed:
 #   restore = "best"    (default; project lead's decision, 2026-11-27) replay the runs that breached
 #                       with each still-removed unit restored in turn, and restore the unit that fixes
-#                       the most breaches per dollar (ties: cheaper, then unit_id). If no single unit
+#                       the most breaches per rank.cost dollar (ties: cheaper, then unit_id). If no single unit
 #                       fixes any, restore the most recently removed one ("fallback").
 #   restore = "reverse" restore the most recently removed unit (the steps 3-5 rule).
 greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100, gens = 50,
@@ -95,7 +98,7 @@ greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100
   money <- function(x) format(round(x), big.mark = ",")
 
   cand <- which(units.sim$candidate %in% TRUE)
-  ord <- cand[order(-units.sim$cost[cand], units.sim$unit_id[cand])]
+  ord <- cand[order(-units.sim$rank.cost[cand], units.sim$unit_id[cand])]
   ord <- ord[seq_len(min(length(ord), max.candidates))]
   remove <- rep(FALSE, nrow(st))
   log <- vector("list", length(ord))
@@ -108,12 +111,13 @@ greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100
     if (n.breach == 0) remove <- trial
     log[[k]] <- data.frame(step = k, unit_id = units.sim$unit_id[row], row = row,
                            control.type = units.sim$control.type[row], cost = units.sim$cost[row],
+                           rank.cost = units.sim$rank.cost[row],
                            n.runs = n.screen, n.breach = n.breach,
                            decision = if (n.breach == 0) "removed" else "kept",
-                           cost.removed.cum = sum(units.sim$cost[remove], na.rm = TRUE))
+                           cost.removed.cum = sum(units.sim$rank.cost[remove], na.rm = TRUE))
     cat(sprintf("[%3d/%d] %s %-5s $%10s  breaches %2d/%d -> %-7s (removed so far: %d, $%s; %.1f min)\n",
                 k, length(ord), units.sim$unit_id[row], units.sim$control.type[row],
-                money(units.sim$cost[row]), n.breach, n.screen,
+                money(units.sim$rank.cost[row]), n.breach, n.screen,
                 log[[k]]$decision, sum(remove), money(log[[k]]$cost.removed.cum),
                 as.numeric(difftime(Sys.time(), t0, units = "mins"))))
   }
@@ -143,8 +147,8 @@ greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100
         length(bad) - sum(ev(trial, n.confirm, conf.seed, runs = bad)$breach)
       }, integer(1))
       if (any(fixes > 0)) {
-        score <- fixes / units.sim$cost[still.removed]
-        pick <- order(-score, units.sim$cost[still.removed], units.sim$unit_id[still.removed])[1]
+        score <- fixes / units.sim$rank.cost[still.removed]
+        pick <- order(-score, units.sim$rank.cost[still.removed], units.sim$unit_id[still.removed])[1]
         back <- still.removed[pick]; rule <- "best"
       } else {
         rule <- "fallback"
@@ -154,13 +158,15 @@ greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100
     remove[back] <- FALSE
     restorations[[length(restorations) + 1]] <- data.frame(
       unit_id = units.sim$unit_id[back], row = back, cost = units.sim$cost[back],
+      rank.cost = units.sim$rank.cost[back],
       n.breach.before = n.breach, n.runs = n.confirm, rule = rule,
       breaches.fixed = fixed, n.tested = if (restore == "best") length(still.removed) else NA_integer_)
-    cat(sprintf("  restored %s ($%s; %s%s)\n", units.sim$unit_id[back], money(units.sim$cost[back]), rule,
+    cat(sprintf("  restored %s ($%s; %s%s)\n", units.sim$unit_id[back], money(units.sim$rank.cost[back]), rule,
                 if (is.na(fixed)) "" else sprintf(", fixes %d of %d breaching runs", fixed, n.breach)))
   }
   restorations <- if (length(restorations)) do.call(rbind, restorations) else
-    data.frame(unit_id = character(), row = integer(), cost = numeric(), n.breach.before = integer(),
+    data.frame(unit_id = character(), row = integer(), cost = numeric(), rank.cost = numeric(),
+               n.breach.before = integer(),
                n.runs = integer(), rule = character(), breaches.fixed = integer(), n.tested = integer())
 
   list(log = log, remove = remove, restorations = restorations, confirmation = conf,
