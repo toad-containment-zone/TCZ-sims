@@ -9,9 +9,11 @@
 # not the persistent water toads use -- so DEA can't calibrate whether a point dries.
 #
 # Drying classes (per simulated point):
-#   never     -- Living Waters "Always Wet"; natural points with no TO assessment (LaGrange and
-#                aerial-imagery points, all outside the TCZ); artificial points (not used)
-#   sometimes -- Living Waters "Sometimes Dry", "Don't Know" or blank: in a season of average
+#   never     -- Living Waters "Always Wet"; natural points with no TO assessment (Living Waters
+#                points with a blank assessment, LaGrange and aerial-imagery points, all outside
+#                the TCZ; blanks never dry by the project lead's decision, 2026-12-08); artificial
+#                points (not used)
+#   sometimes -- Living Waters "Sometimes Dry" or "Don't Know": in a season of average
 #                rainfall at that point the drying probability is p.avg (0.25); it moves with the
 #                wet-season rainfall anomaly and the previous season's, using the DEA slopes:
 #                logit p = logit(p.avg) + b1 * x1 + b2 * x2
@@ -102,7 +104,10 @@ fit_drying_response <- function(annual, rain.years.lw) {
 drying_spec <- function(points, cells, rain.years, response, p.avg = 0.25) {
   nat <- points$art_nat == 0
   is.lw <- !is.na(points$lw_record_id)
-  cls <- ifelse(nat & is.lw & !(points$group_assessment %in% "Always Wet"), "sometimes", "never")
+  # only a TO assessment of "Sometimes Dry" or "Don't Know" lets a point dry; blank never dries
+  # (project lead, 2026-12-08: the cautious choice for containment)
+  cls <- ifelse(nat & is.lw & points$group_assessment %in% c("Sometimes Dry", "Don't Know"),
+                "sometimes", "never")
   ref <- rain.years$ref$season.year
   cy <- rain.years$cell.year
   wet.of <- function(years) {

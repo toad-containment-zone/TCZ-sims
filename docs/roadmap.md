@@ -60,13 +60,20 @@ archive has the reasons.
 - All TCZ rainfall comes from SILO. The reference years are 2002–2026, extreme years are the top
   20% by wet-season rainfall, and each run starts at a random reference year (2026-11-26).
 - Drying: the TO assessment decides whether a point dries, and DEA only how drying responds to
-  rainfall. "Don't Know" and blank count as Sometimes Dry, p = 0.25 in an average year, and
-  natural points with no TO assessment never dry (2026-11-26).
+  rainfall. "Don't Know" counts as Sometimes Dry, p = 0.25 in an average year, and natural points
+  with no TO assessment never dry (2026-11-26; blank Living Waters points too since 2026-12-08).
 - Restoration is best value, with 100 runs per screen, a 1,000-run confirmation and 1,000-run
   evaluations (2026-11-27).
 - Eradication costs $19,547 per erad-unit per response (2026-12-08; was $37,469 from 2026-11-27).
   The workbook's final figures are N₀ = 660 and a nightly detection probability of 0.45, so a
   response takes 10.86 nights (enough to bring 660 toads below one) at $1,800 a night.
+- Control parameters (2026-12-08): tank failure stays 1% a year, and fence breach stays 5% per km
+  of fence and per gate, with toads exploring a quarter of the perimeter. Eradication failure is no
+  longer an assumed 5%: `load-data.R` derives it from the workbook's N₀, detection probability and
+  nights. A response fails when 2 or more toads are left, since one toad can't breed, which gives
+  26.4% at N₀ = 660, p = 0.45 and 10.86 nights.
+- Living Waters points with a blank assessment never dry (2026-12-08). All 12 are outside the TCZ,
+  9 of them in the 80 km buffer. At the TCZ, 11 points can now dry, against 20 before.
 - The Kimberley refit uses the same model structure as the TCZ runs (2026-11-27).
 - **One calibration and model structure for every live application (2026-11-27).**
   - All live applications use the same λ posterior, kernel table, movement mapping, colonisation
@@ -175,11 +182,12 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      - the eradication days calculation: **confirmed 2026-12-08** with final figures, N₀ = 660 and
        detection probability 0.45, giving 10.86 days and $19,547 per erad-unit (was N₀ = 700, 0.27,
        20.8 days and $37,469).
-   - **Control parameters:** tank failure 1%, fence failure 5%, eradication failure 5%, and the
-     timing of the annual audit.
+   - **Control parameters:** tank failure 1% and fence breach 5% per km and gate are **confirmed
+     2026-12-08**. Eradication failure is **now derived** (26.4%, see the standing decisions). Still
+     open: the timing of the annual audit.
    - **Natural points:**
      - the drying classes;
-     - blank Living Waters records outside the TCZ, treated as Sometimes Dry;
+     - blank Living Waters records outside the TCZ: **decided 2026-12-08**, they never dry;
      - the LaGrange points, all "Perennial" and never drying;
      - p = 0.25 in an average year.
    - **Setup:**

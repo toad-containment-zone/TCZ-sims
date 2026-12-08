@@ -47,6 +47,18 @@ erad.sheet <- readxl::read_xlsx(path = file.path(data.dir, "optimisation-data/Dr
                                 sheet = "eradication-costs-per-erad-unit")
 erad.cost.per.unit <- erad.sheet$`cost-per erad-unit`[erad.sheet$Item %in% "Total-cost-per-erad-unit"]
 stopifnot(length(erad.cost.per.unit) == 1, erad.cost.per.unit > 0, !anyNA(fence.lengths$erad.units))
+# eradication failure, from the same sheet's N_0, nightly detection probability and n-days: each of
+# N_0 toads escapes every night with probability 1 - p, and a response fails when 2 or more toads are
+# left, since a single toad can't breed (project lead, 2026-12-08). At N_0 = 660, p = 0.45 and 10.86
+# nights about one toad is left on average, so a response fails about 26% of the time.
+erad.days <- readxl::read_xlsx(path = file.path(data.dir, "optimisation-data/Draft QRA data - Fencing unit rates.xlsx"),
+                               sheet = "Eradication-days-calculations", col_names = FALSE, .name_repair = "unique_quiet")
+erad.param <- setNames(suppressWarnings(as.numeric(erad.days[[2]])), erad.days[[1]])
+erad.fail.prob <- 1 - pbinom(1, size = round(erad.param[["N_0"]]),
+                             prob = (1 - erad.param[["detection-probability"]])^erad.param[["n-days"]])
+stopifnot(is.finite(erad.fail.prob), erad.fail.prob > 0, erad.fail.prob < 1)
+message(sprintf("Eradication: %.2f nights per response, $%s per erad-unit, P(failure) = %.3f",
+                erad.param[["n-days"]], format(round(erad.cost.per.unit), big.mark = ","), erad.fail.prob))
 
 # merge costs to infrastructure
 tcz.sites <- tcz.sites |>

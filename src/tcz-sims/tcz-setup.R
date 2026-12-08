@@ -39,6 +39,7 @@ tcz.points <- tcz.points |>
     ),
     fence.units = coalesce(distance, 0) / 1000 + coalesce(n.gates, 0), # distance is metres -> km, + gate count
     fence.area = if_else(control.type == "fence", (distance / 4)^2, NA_real_), # distance = full perimeter (m); assume square -> side = distance/4, area = side^2
+    control.fail = if_else(control.type == "fence", erad.fail.prob, NA_real_), # fence: P(eradication fails), from load-data.R; NA -> setup()'s default (tanks 1%)
     art_nat = as.integer(!origin_des), # setup() wants 1 = artificial, 0 = natural (natural points get the drying test)
     keep.thin = within_tcz & origin_des # natural water inside the TCZ is never thinned away (project lead, 2026-11-27)
   ) |>
@@ -95,6 +96,7 @@ setup(point.data = tcz.points,
       control.type.id = "control.type",
       fence.area.id = "fence.area",
       fence.units.id = "fence.units",
+      control.fail.prob.id = "control.fail",
       rain.extreme.id = "rain.extreme", # builds pairs.extreme
       keep.id = "keep.thin")
 
