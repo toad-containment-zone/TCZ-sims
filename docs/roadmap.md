@@ -204,9 +204,9 @@ The phases are in dependency order: each uses only the outputs of earlier phases
        complete, and 2002–2026 runs to the last complete season.
 4. **Remaining optimisation updates and final runs** (`src/tcz-sims/`).
    - **Maintenance costs.** **Done 2026-12-08.** Rates (the `maintenance` sheet): tanks 2% a year
-     with a 30-year life (1 replacement in 50 years), fences 3% a year with a 10-year life (4
-     replacements). That makes 50-year maintenance $52.5M in the full design, against $16.5M of
-     capital; for fences it's 5.5× their installation cost. Decisions (the lead,
+     with a 30-year life (1 replacement in 50 years), fences 3% a year with a 20-year life (2
+     replacements). That makes 50-year maintenance $45.8M in the full design, against $16.5M of
+     capital. Decisions (the lead,
      2026-12-08):
      - A unit's 50-year maintenance = its installation value × (annual % × 50 + replacements).
        The annual % and the asset life are set per control type (tank, fence). Each life that ends
@@ -234,9 +234,23 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      large share (the response counts are from the old calibration and get rerun in Phase 4).
    - Add Shamrock Stn Pivots once Phase 3 has its data.
    - Final runs with the Phase 1 posteriors and the Phase 3 corrections, at 100 / 1,000 / 1,000.
-   - **Sensitivity analysis:** how far the design and its cost move as each assumption changes.
-     The set is to be agreed in this phase's plan; candidates are the λ posterior spread,
-     p.avg, the control failure rates and the eradication cost.
+   - **Sensitivity analysis.** **Set agreed and built 2026-12-08** (the lead). Each case re-runs the
+     whole optimisation with one assumption at a low or high value, on the base run's seeds:
+
+     | Case | Low | High | Base |
+     |---|---|---|---|
+     | Drying p in an average year | 0.10 | 0.50 | 0.25 |
+     | Tank failure a year | 0.5% | 5% | 1% |
+     | Fence breach per km and gate | 2.5% | 10% | 5% |
+     | Annual maintenance % | halved | doubled | tanks 2%, fences 3% |
+     | Asset lives, both together | −10 years | +10 years | tanks 30, fences 20 |
+
+     - Not varied (the lead's choice): λ, eradication failure, eradication cost, installation cost.
+     - `sensitivity-cases.R` defines the cases. `tcz-sensitivity.R` runs each in a fresh session
+       (`CASE` set for `tcz-optimise.R`) into `out/optimisation/sensitivity/<case>/`, skips cases
+       already done, and writes `summary.csv` comparing each optimised design with the base.
+     - That's 10 cases plus the base, each as long as the final run (tens of minutes on 8 cores).
+       The smoke batch passes, and every setting moves the full design's results the expected way.
 5. **Methods, results and reporting.**
    - **Methods** (`ms/tcz-optimisation-methods.qmd`):
      - the project lead fills the Geoscience Australia dataset names ("XX and YY", "step out
@@ -259,7 +273,6 @@ The phases are in dependency order: each uses only the outputs of earlier phases
 
 ## Open questions
 
-- **Sensitivity set:** which parameters to vary, and over what ranges (Phase 4).
 - **Summary report:** its audience and format (Phase 5).
 
 ## Detailed phase plans

@@ -10,15 +10,18 @@
 # Outputs go to out/optimisation/.
 #
 # Set SMOKE <- TRUE before sourcing to check the plumbing quickly (5 candidates, tiny run counts).
+# Set CASE to a sensitivity case (sensitivity-cases.R) to run it; tcz-sensitivity.R runs them all.
 
 if (!exists("SMOKE")) SMOKE <- FALSE
+source("src/tcz-sims/sensitivity-cases.R") # sets SENS for CASE (default "base")
 # a full run needs the maintenance rates (the "maintenance" sheet of the fencing workbook, load-data.R)
 
 source("src/tcz-sims/tcz-setup.R")
 source("src/tcz-sims/optimise-functions.R")
 if (!SMOKE && is.null(maint.rates)) stop("No maintenance rates: add the 'maintenance' sheet to the fencing workbook")
 
-out.dir <- if (SMOKE) "out/optimisation/smoke" else "out/optimisation"
+out.dir <- file.path(if (SMOKE) "out/optimisation/smoke" else "out/optimisation",
+                     if (CASE == "base") "" else file.path("sensitivity", CASE))
 dir.create(out.dir, recursive = TRUE, showWarnings = FALSE)
 
 n.eval    <- if (SMOKE) 4 else 1000 # full-horizon evaluation runs per design

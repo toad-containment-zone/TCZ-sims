@@ -71,6 +71,12 @@ maint.rates <- if ("maintenance" %in% readxl::excel_sheets(fence.wb)) {
   warning("No 'maintenance' sheet in the fencing workbook: maintenance is costed at $0")
   NULL
 }
+# sensitivity cases (sensitivity-cases.R): scale the annual % and shift the asset lives
+if (exists("sens") && !is.null(maint.rates)) {
+  maint.rates <- maint.rates |>
+    mutate(annual.pct = annual.pct * sens("maint.mult"), life.years = life.years + sens("life.shift"))
+  if (any(maint.rates$life.years <= 0)) stop("sensitivity case gives an asset life of 0 or less")
+}
 message(sprintf("Eradication: %.2f nights per response, $%s per erad-unit, P(failure) = %.3f",
                 erad.param[["n-days"]], format(round(erad.cost.per.unit), big.mark = ","), erad.fail.prob))
 

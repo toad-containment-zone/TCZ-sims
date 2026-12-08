@@ -4,6 +4,7 @@
 # metadata per spread.table row) in the session.
 
 ######## load functions and libraries ########
+if (!exists("sens")) source("src/tcz-sims/sensitivity-cases.R") # base settings unless a case is set
 source("src/tcz-sims/load-data.R") # provides tcz.points: TCZ audit records as intervention units (build-tcz-units.R)
 
 ######## filter to TCZ region ########
@@ -39,7 +40,9 @@ tcz.points <- tcz.points |>
     ),
     fence.units = coalesce(distance, 0) / 1000 + coalesce(n.gates, 0), # distance is metres -> km, + gate count
     fence.area = if_else(control.type == "fence", (distance / 4)^2, NA_real_), # distance = full perimeter (m); assume square -> side = distance/4, area = side^2
-    control.fail = if_else(control.type == "fence", erad.fail.prob, NA_real_), # fence: P(eradication fails), from load-data.R; NA -> setup()'s default (tanks 1%)
+    control.fail = case_when(control.type == "fence" ~ erad.fail.prob, # P(eradication fails), from load-data.R
+                             control.type == "tank"  ~ sens("tank.fail"),  # 1% at base (sensitivity-cases.R)
+                             TRUE                    ~ NA_real_),
     art_nat = as.integer(!origin_des), # setup() wants 1 = artificial, 0 = natural (natural points get the drying test)
     keep.thin = within_tcz & origin_des # natural water inside the TCZ is never thinned away (project lead, 2026-11-27)
   ) |>
@@ -96,6 +99,7 @@ setup(point.data = tcz.points,
       control.type.id = "control.type",
       fence.area.id = "fence.area",
       fence.units.id = "fence.units",
+      fence.breach.rate = sens("fence.breach"), # 5% per km and gate at base
       control.fail.prob.id = "control.fail",
       rain.extreme.id = "rain.extreme", # builds pairs.extreme
       keep.id = "keep.thin")
@@ -114,7 +118,7 @@ stopifnot(all(spread.table[is.na(sim.unit), "control.type"] == CONTROL_NONE))
 # TO assessment decides whether a point dries; DEA (via the glmer) only how drying responds to rainfall
 source("src/tcz-sims/drying-model.R")
 # spread.table rows -> tcz.points rows (after thinning); shared with forecast.R
-drying.spec <- build_drying_spec(tcz.points, spread.table[, "ID"], rain.years, living.waters, p.avg = 0.25)
+drying.spec <- build_drying_spec(tcz.points, spread.table[, "ID"], rain.years, living.waters, p.avg = sens("p.avg"))
 
 # unit metadata aligned row-for-row with spread.table (NA rows = not a TCZ unit), for the optimiser
 tcz.units.sim <- st_drop_geometry(tcz.units)[match(sim.unit, tcz.units$unit_id),
