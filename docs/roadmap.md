@@ -197,8 +197,11 @@ The phases are in dependency order: each uses only the outputs of earlier phases
    - **Setup:**
      - the invasion-front parameters: **confirmed 2026-12-08**. There are no surveys since
        September, so the July (current front) and September (multi-year) fits stand;
-     - the 80 km buffer and the target points;
-     - SILO cache freshness and the reference years.
+     - the 80 km buffer and the target points: **confirmed 2026-12-08**. The buffer stays 80 km,
+       everything north of the TCZ starts colonised (the worst case), a breach is any of the 70
+       target points colonised, and the 75 points beside the TCZ are open, uncontrolled water;
+     - SILO cache freshness and the reference years: **checked 2026-12-08**. The cache is
+       complete, and 2002–2026 runs to the last complete season.
 4. **Remaining optimisation updates and final runs** (`src/tcz-sims/`).
    - **Maintenance costs:** a 50-year maintenance cost for each fence and tank, added to its
      capital cost.
@@ -398,7 +401,8 @@ depend on the register:
   and the audit timing are confirmed.
 - **Natural points:** blank Living Waters points never dry. The drying classes and the LaGrange
   rule are confirmed, and p = 0.25 becomes a stated assumption tested in the sensitivity analysis.
-- **Setup:** the front fits are confirmed.
+- **Setup:** the front fits, the 80 km buffer, the worst-case start, the breach test and the SILO
+  cache are all confirmed.
 
 A copy of the register as at 8 Dec is in `DATA_PATH/Toads/TCZ/infrastructure/optimisation-data/
 asset-register/`. It is for checks only: `load-data.R` still waits for the warehouse export. The
@@ -410,5 +414,5 @@ base = FDS-044), and Q5 and Q6 are partly answered.
 - Check the final register against the export in current use and the cost workbooks (a read-only
   script), then switch `load-data.R` once the warehouse export exists.
 - Still open on the checklist: the items that depend on the register (uncosted works, orphan
-  costs, fence enclosures, Shamrock Stn Pivots, the 100 m merge rule, fence lengths and gates), the
-  80 km buffer and target points, and the SILO cache check.
+  costs, fence enclosures, Shamrock Stn Pivots, the 100 m merge rule, fence lengths and gates).
+  Everything else on the checklist is settled, including the buffer, targets and SILO check.
