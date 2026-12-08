@@ -38,6 +38,10 @@ optimisation steps 1–6, with every decision, result table and check.
   - The null model's average front speed matches the observed one (27–28 km a year against 29.3),
     but it doesn't reproduce the year-to-year swings.
   - The public site still shows the September forecast until Phase 5.
+- **Phase 3 (input-data review) has started (2026-12-01).** It begins with questions for the
+  asset register's final audit review this week; see "Detailed phase plans".
+  - The rest of Phase 3 waits for the canonical dataset of TCZ artificial sites that review
+    produces.
 
 ## Standing decisions (carried forward)
 
@@ -149,8 +153,8 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      out-of-sample check of the Phase 1 calibration against the observed front movement.
    - Compare the new arrival-time forecast with the current one.
    - Regenerate the public site in Phase 5, not here, so it changes once, with the final text.
-3. **Input-data review for the optimisation.** A checklist to work through with the project
-   lead. Each item ends as confirmed, corrected, or an accepted assumption stated in the methods.
+3. **Input-data review for the optimisation.** **Started 2026-12-01**; see "Detailed phase plans".
+   A checklist to work through with the project lead. Each item ends as confirmed, corrected, or an accepted assumption stated in the methods.
    - **Audit and units:**
      - uncosted works: "Erin B yards" and "Refuse tip" (fixed points now), plus 5 uncosted
        records inside costed units;
@@ -331,3 +335,48 @@ null model says the combination matches the observed average speed.
   and rainfall doesn't explain them: 2024–25 had the most rainy days (81) and the slowest movement.
 - The observed displacements have 90% intervals of only about ±0.3 km, which looks too narrow;
   a question for the front fit in `invasion-front-monitoring`, not for λ.
+
+### Phase 3: input-data review (started 2026-12-01)
+
+**The asset register.** The 2026 audit is now being cleaned in
+`toad-containment-zone/asset-register`, led by Sarah, for the capital works and maintenance. On
+30 Nov it applied Rio Tinto's corrections: 4 site merges, 6 duplicate fence and gate assets, and
+2 sites marked outside the TCZ works. A final review of the audit is planned for the week of
+2026-12-01, to give a canonical dataset of the TCZ's artificial sites.
+
+**Decisions (the lead, 2026-12-01):**
+- TCZ-sims doesn't switch to the register yet. The canonical dataset will be stored in the data
+  warehouse, and TCZ-sims will read it from a research export there (the `DATA_PATH` convention).
+- The two sites outside the works are decided one at a time: SHAMS-060, Rio Tinto's test fence on
+  Myroodah, and APS-141, Main Roads WA's Stanley rest area.
+- The register's focus differs from the optimisation's. So the first step is a set of questions
+  for the review, asked from the optimisation's side.
+
+**Questions sent to the review** (a Claude Doc, "Audit review: what the TCZ optimisation needs").
+They are grouped in three:
+1. **Are any sites missing?**
+   - known sites not in the audit, such as dams that couldn't be reached;
+   - "Shamrock Stn Pivots", which needs an audit site. The lead wants it in the model even though
+     it isn't budgeted, since it will be a source of dispersing toads;
+   - the costed rows with no audit site ("Two tree well" and "Sea Ranger base").
+2. **Should any sites be merged?**
+   - sites inside perimeter fences (only Shelamar's are recorded);
+   - sites within 100 m of each other. 7 groups are combined by `build_tcz_units()`, which comes
+     down to how the register defines a site;
+   - 8 sites with works but no cost of their own, most beside a costed site.
+3. **Can each site be given a final state?**
+   - tank, fence or decommissioned, so the type is no longer inferred from the fence-lengths sheet;
+   - what "Nothing" means (69 sites, none costed), and which of them will need maintenance;
+   - fence lengths and gates.
+
+The figures in the questions come from the export TCZ-sims reads now (`089e7bef…`, 27 Oct, 277
+sites). The register's 2026-11-13 export has sites this one lacks, for example FDS-048, SHAMS-060
+and APS-141.
+
+**Next:**
+- Record the review's answers here.
+- Once the canonical dataset is in the warehouse, switch `load-data.R` to its research export
+  and check it against the cost workbooks, which stay outside the register and are joined on the
+  Fulcrum record ID.
+- Then work through the rest of the Phase 3 checklist with the lead: costs, control parameters,
+  natural points and setup.
