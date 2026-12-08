@@ -184,14 +184,19 @@ The phases are in dependency order: each uses only the outputs of earlier phases
        20.8 days and $37,469).
    - **Control parameters:** tank failure 1% and fence breach 5% per km and gate are **confirmed
      2026-12-08**. Eradication failure is **now derived** (26.4%, see the standing decisions). Still
-     open: the timing of the annual audit.
+     open: none. The annual audit timing is **confirmed 2026-12-08**: one audit a year early in the dry
+     season, after the wet-season arrivals, with any eradication straight after.
    - **Natural points:**
-     - the drying classes;
+     - the drying classes: **confirmed 2026-12-08** (Always Wet never dries; Sometimes Dry and
+       Don't Know can);
      - blank Living Waters records outside the TCZ: **decided 2026-12-08**, they never dry;
-     - the LaGrange points, all "Perennial" and never drying;
-     - p = 0.25 in an average year.
+     - the LaGrange points, all "Perennial" and never drying: **confirmed 2026-12-08** (141 points,
+       all outside the TCZ);
+     - p = 0.25 in an average year: **decided 2026-12-08**, stated in the methods as expert
+       judgement and varied in the Phase 4 sensitivity analysis (for example 0.1 to 0.5).
    - **Setup:**
-     - the invasion-front parameters (are they the latest fit?);
+     - the invasion-front parameters: **confirmed 2026-12-08**. There are no surveys since
+       September, so the July (current front) and September (multi-year) fits stand;
      - the 80 km buffer and the target points;
      - SILO cache freshness and the reference years.
 4. **Remaining optimisation updates and final runs** (`src/tcz-sims/`).
@@ -385,10 +390,25 @@ The figures in the questions come from the export TCZ-sims reads now (`089e7befâ
 sites). The register's 2026-11-13 export has sites this one lacks, for example FDS-048, SHAMS-060
 and APS-141.
 
+**Settled before the review (2026-12-08):** with the lead, everything on the checklist that doesn't
+depend on the register:
+- **Costs:** the final eradication figures (Nâ‚€ = 660, detection probability 0.45) give $19,547
+  per erad-unit.
+- **Control parameters:** eradication failure is now derived (26.4%); tank failure, fence breach
+  and the audit timing are confirmed.
+- **Natural points:** blank Living Waters points never dry. The drying classes and the LaGrange
+  rule are confirmed, and p = 0.25 becomes a stated assumption tested in the sensitivity analysis.
+- **Setup:** the front fits are confirmed.
+
+A copy of the register as at 8 Dec is in `DATA_PATH/Toads/TCZ/infrastructure/optimisation-data/
+asset-register/`. It is for checks only: `load-data.R` still waits for the warehouse export. The
+review doc now notes what that copy answers. Q3 is answered (Two tree well = APS-142, Sea Ranger
+base = FDS-044), and Q5 and Q6 are partly answered.
+
 **Next:**
-- Record the review's answers here.
-- Once the canonical dataset is in the warehouse, switch `load-data.R` to its research export
-  and check it against the cost workbooks, which stay outside the register and are joined on the
-  Fulcrum record ID.
-- Then work through the rest of the Phase 3 checklist with the lead: costs, control parameters,
-  natural points and setup.
+- Record the review's answers here (the review finalises the register on 2026-12-09).
+- Check the final register against the export in current use and the cost workbooks (a read-only
+  script), then switch `load-data.R` once the warehouse export exists.
+- Still open on the checklist: the items that depend on the register (uncosted works, orphan
+  costs, fence enclosures, Shamrock Stn Pivots, the 100 m merge rule, fence lengths and gates), the
+  80 km buffer and target points, and the SILO cache check.
