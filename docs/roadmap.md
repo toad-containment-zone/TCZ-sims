@@ -267,8 +267,16 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      - figures: a design map and the arrival-time forecast.
    - **Program summary report:** short and plain-language. What to build, what it costs, how
      safe it is, and the main assumptions.
-   - **Forecast site:** regenerate `shiny/web/data/` (`shiny/prep_app_data.R` →
-     `shiny/export_web_data.R`), and update the About text for the new model.
+   - **Forecast site:** **regenerated on the branch 2026-12-08**, not live yet; it goes live when
+     the branch merges into `main`.
+     - `forecast.R` was rerun with blank Living Waters points never drying. First arrival is
+       still 2031 (median; 2031–2032 in 93% of 1,000 runs), unchanged from 28 Nov, whose run is
+       kept in `out/forecast-phase2-2026-11-28/`.
+     - `shiny/web/data/` was exported from it (December 2026, 1,000 runs, years 2026–2033).
+     - The About text now gives 25 years of November–May rain days from SILO, wetter years,
+       radio-tracked toads, and the Kimberley refit with the observed front speed.
+     - Run `prep_app_data.R` standalone as `start_year <- 2026; source("shiny/prep_app_data.R")`.
+       It needs `start_year` from a `forecast.R` session.
    - **Merge:** a PR from `tcz-optimisation` into `main`.
 
 ## Open questions
