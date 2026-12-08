@@ -436,13 +436,22 @@ depend on the register:
 
 A copy of the register as at 8 Dec is in `DATA_PATH/Toads/TCZ/infrastructure/optimisation-data/
 asset-register/`. It is for checks only: `load-data.R` still waits for the warehouse export. The
-review doc now notes what that copy answers. Q3 is answered (Two tree well = APS-142, Sea Ranger
-base = FDS-044), and Q5 and Q6 are partly answered.
+review doc now notes what that copy answers. Q3, Q5 and Q6 are partly answered. Two tree well is a
+new site (APS-142) and its cost joins. Sea Ranger base is FDS-044, which was already in the
+October export, but its cost row's ParentID matches no site, so the cost needs re-keying.
 
 **Next:**
 - Record the review's answers here (the review finalises the register on 2026-12-09).
-- Check the final register against the export in current use and the cost workbooks (a read-only
-  script), then switch `load-data.R` once the warehouse export exists.
+- Run `src/tcz-sims/check-register.R` on the final register (written 2026-12-08; read-only, writes
+  `out/register-check/`), then switch `load-data.R` once the warehouse export exists. On the
+  8 Dec copy:
+  - 274 sites are in both the register and the export, 3 were merged, and 13 are new (1 of them
+    since merged).
+  - 201 of 202 cost rows reach an active site; Sea Ranger base's doesn't.
+  - Every fence row with a Site.ID, and every enclosure record, is fine.
+  - 13 active sites have works but no cost reaching them.
+  - 6 groups of active sites sit within 100 m of each other, against 7 before: the Telstra
+    regen pair is merged, and Refuse tip and Borrow pit 3 now form a new group.
 - Still open on the checklist: the items that depend on the register (uncosted works, orphan
   costs, fence enclosures, Shamrock Stn Pivots, the 100 m merge rule, fence lengths and gates).
   Everything else on the checklist is settled, including the buffer, targets and SILO check.
