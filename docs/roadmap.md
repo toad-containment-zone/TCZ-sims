@@ -203,7 +203,10 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      - SILO cache freshness and the reference years: **checked 2026-12-08**. The cache is
        complete, and 2002–2026 runs to the last complete season.
 4. **Remaining optimisation updates and final runs** (`src/tcz-sims/`).
-   - **Maintenance costs.** **Code done 2026-12-08; the rates are still needed.** Decisions (the lead,
+   - **Maintenance costs.** **Done 2026-12-08.** Rates (the `maintenance` sheet): tanks 2% a year
+     with a 30-year life (1 replacement in 50 years), fences 3% a year with a 10-year life (4
+     replacements). That makes 50-year maintenance $52.5M in the full design, against $16.5M of
+     capital; for fences it's 5.5× their installation cost. Decisions (the lead,
      2026-12-08):
      - A unit's 50-year maintenance = its installation value × (annual % × 50 + replacements).
        The annual % and the asset life are set per control type (tank, fence). Each life that ends
@@ -222,12 +225,13 @@ The phases are in dependency order: each uses only the outputs of earlier phases
        (tank, fence), `annual-maintenance-pct` and `life-years`. Until it exists, maintenance is
        $0, and `tcz-optimise.R` runs only as a smoke test.
    - **Rank on whole-life cost.** Rank on capital + maintenance + expected eradication cost, not
-     capital alone. **Half done 2026-12-08:** the screening order and best-value restoration now
-     use `rank.cost` (installation + maintenance); the expected eradication cost is still to add. At the old $37,469 rate, eradication was most of the fences' cost ($18.3M
+     capital alone. **Done 2026-12-08.** `rank.cost` = installation + maintenance + expected
+     eradication, and it sets the screening order and best-value restoration. The expected
+     eradication cost is each fence's mean responses per run in the full design's evaluation
+     (`attr(ev, "erad.events.row")` from `eval_design()`) × its $ per response. A design's own
+     eradication cost still comes from its own runs. At the old $37,469 rate, eradication was most of the fences' cost ($18.3M
      against $16.5M of capital in the full design). At $19,547 it scales to about $9.5M, still a
      large share (the response counts are from the old calibration and get rerun in Phase 4).
-     - `eval_design()` must return eradication events per fence row, not just their sum.
-     - Use the new cost in the screening order and in best-value restoration.
    - Add Shamrock Stn Pivots once Phase 3 has its data.
    - Final runs with the Phase 1 posteriors and the Phase 3 corrections, at 100 / 1,000 / 1,000.
    - **Sensitivity analysis:** how far the design and its cost move as each assumption changes.

@@ -30,6 +30,8 @@ apply_design <- function(st, remove) {
 # Returns one row per run. With stop.on.target = TRUE a run stops at its first breach (fast; only
 # `breach` is then meaningful); use FALSE for point-years over the full horizon.
 # `runs` picks which run numbers to do (default 1:n), e.g. to replay only the runs that breached.
+# The result's attribute "erad.events.row" is the run-mean number of eradication responses at each
+# spread.table row (the per-fence figure the optimiser ranks on).
 eval_design <- function(st, pairs, n, gens = 50, stop.on.target = TRUE, seed = 1,
                         tcz.rows = rep(FALSE, nrow(st)), drying.matrix = NULL,
                         pairs.extreme = NULL, extreme.ref = NULL, drying.spec = NULL,
@@ -53,15 +55,19 @@ eval_design <- function(st, pairs, n, gens = 50, stop.on.target = TRUE, seed = 1
                          pairs.extreme = pairs.extreme, extreme.years = extreme.years)
     ))
     pm <- out$popmatrix
-    data.frame(run = r, lambda = lambda, start = start, breach = !is.na(out$gen), gen = out$gen,
-               py.total = sum(pm[, "occ.years"]), py.tcz = sum(pm[tcz.rows, "occ.years"]),
-               n.erad = sum(pm[, "erad.events"]),
-               erad.cost = sum(pm[, "erad.events"] * erad.cost.row))
+    d <- data.frame(run = r, lambda = lambda, start = start, breach = !is.na(out$gen), gen = out$gen,
+                    py.total = sum(pm[, "occ.years"]), py.tcz = sum(pm[tcz.rows, "occ.years"]),
+                    n.erad = sum(pm[, "erad.events"]),
+                    erad.cost = sum(pm[, "erad.events"] * erad.cost.row))
+    attr(d, "erad.row") <- pm[, "erad.events"]
+    d
   }
   res <- mclapply(runs, one_run, mc.cores = cores, mc.preschedule = FALSE)
   failed <- vapply(res, inherits, logical(1), "try-error")
   if (any(failed)) stop("eval_design: ", sum(failed), " run(s) failed: ", res[[which(failed)[1]]])
-  do.call(rbind, res)
+  out <- do.call(rbind, res)
+  attr(out, "erad.events.row") <- colMeans(do.call(rbind, lapply(res, attr, "erad.row")))
+  out
 }
 
 # total design cost over the horizon: capital and 50-year maintenance (add_maintenance(),
@@ -75,7 +81,7 @@ design_cost <- function(units.sim, remove, eradication = 0)
   design_capital(units.sim, remove) + design_maintenance(units.sim, remove) + eradication
 
 # backward greedy search (single pass, most expensive first by rank.cost: installation + 50-year
-# maintenance, add_maintenance()). A candidate whose removal produces any
+# maintenance (add_maintenance()) + expected eradication cost (tcz-optimise.R, from the full design)). A candidate whose removal produces any
 # breach in n.screen runs is kept and never retested. The final design is confirmed with n.confirm
 # runs on a separate seed block; while that finds breaches, one removed unit is restored and the
 # design re-confirmed:

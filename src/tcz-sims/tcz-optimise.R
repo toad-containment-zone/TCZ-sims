@@ -64,6 +64,15 @@ ev.nothing <- eval_full(tcz.rows, 2e6)
 cat("Full design...\n")
 ev.full <- eval_full(none, 2e6)
 
+# whole-life ranking cost (project lead, 2026-12-08): installation + 50-year maintenance + expected
+# eradication cost, i.e. each fence's mean responses per run in the full design x its $ per response.
+# It sets only the greedy order and best-value restoration; a design's eradication cost is still the
+# run mean from its own evaluation.
+tcz.units.sim$erad.exp <- ifelse(tcz.rows, attr(ev.full, "erad.events.row") * erad.cost.row, NA)
+tcz.units.sim$rank.cost <- tcz.units.sim$cost + tcz.units.sim$maint.cost + tcz.units.sim$erad.exp
+stopifnot(!anyNA(tcz.units.sim$rank.cost[tcz.rows]),
+          isTRUE(all.equal(sum(tcz.units.sim$erad.exp, na.rm = TRUE), mean(ev.full$erad.cost))))
+
 ######## 2. greedy search ########
 cat("Greedy search...\n")
 greedy <- greedy_backward(st, pairs, tcz.units.sim, n.screen = n.screen, n.confirm = n.confirm,
@@ -83,14 +92,15 @@ summary.tab$py.avoided <- summary.tab$py.total[1] - summary.tab$py.total
 summary.tab$ce.per.million <- ifelse(summary.tab$cost > 0, summary.tab$py.avoided / (summary.tab$cost / 1e6), NA)
 print(summary.tab)
 
-design <- data.frame(tcz.units.sim[tcz.rows, c("unit_id", "control.type", "cost", "maint.cost", "rank.cost", "candidate")],
+design <- data.frame(tcz.units.sim[tcz.rows, c("unit_id", "control.type", "cost", "maint.cost", "erad.exp", "rank.cost", "candidate")],
                      retained = !greedy$remove[tcz.rows])
 design$names <- st_drop_geometry(tcz.units)$names[match(design$unit_id, tcz.units$unit_id)]
 
-# check: each candidate tested once; capital + maintenance removed adds up
+# check: each candidate tested once; capital + maintenance removed adds up (eradication isn't
+# additive: it comes from each design's own runs)
 stopifnot(!anyDuplicated(greedy$log$unit_id),
           isTRUE(all.equal(design_cost(tcz.units.sim, none) - design_cost(tcz.units.sim, greedy$remove),
-                           sum(design$rank.cost[!design$retained], na.rm = TRUE))))
+                           sum((design$cost + design$maint.cost)[!design$retained], na.rm = TRUE))))
 
 write.csv(greedy$log, file.path(out.dir, "greedy-log.csv"), row.names = FALSE)
 write.csv(greedy$restorations, file.path(out.dir, "restorations.csv"), row.names = FALSE)
