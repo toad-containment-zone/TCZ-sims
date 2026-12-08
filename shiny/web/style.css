@@ -94,10 +94,48 @@ h2, h3, h4 { color: var(--tcz-rock); }
 /* Fullscreen map card */
 .forecast-map:fullscreen { border-radius: 0; }
 
-/* ---- Narrow screens: stack sidebar above map ---- */
+/* ---- Narrow screens: map fills the screen, year controls float over it
+   (app.js moves #year-controls into the map card), the rest of the sidebar
+   sits below the map ---- */
 @media (max-width: 767.98px) {
   body { display: block; }
-  .forecast-layout { flex-direction: column; height: auto; padding: 1rem; }
-  .forecast-sidebar { flex: none; }
-  .forecast-map { height: 70vh; min-height: 420px; }
+  .forecast-layout { flex-direction: column; height: auto; padding: 0; gap: 0; }
+  .forecast-sidebar { order: 2; flex: none; border: 0; border-radius: 0; padding: .5rem 1rem 1rem; }
+  .forecast-map {
+    /* --nav-h is the navbar's measured height, set by app.js (it wraps to two
+       lines on small phones) */
+    height: calc(100vh - var(--nav-h, 56px));
+    height: calc(100svh - var(--nav-h, 56px));  /* excludes mobile browser toolbars */
+    min-height: 240px; border: 0; border-radius: 0;
+  }
+
+  /* The bar sits just above the map's attribution line: --attr-h is its
+     measured height (app.js), which changes as the text wraps. */
+  .year-controls {
+    position: absolute; left: 10px; right: 10px; bottom: calc(var(--attr-h, 0px) + 6px); z-index: 1000;
+    display: flex; align-items: center; gap: .75rem;
+    padding: .4rem .75rem;
+    background: rgba(255,255,255,.9);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    border-radius: .5rem; box-shadow: 0 1px 6px rgba(0,0,0,.3);
+  }
+  /* !important: the ends row carries Bootstrap's d-flex, which is !important too */
+  .year-controls .year-label, .year-controls .year-ends, .year-controls .play-label { display: none !important; }
+  .year-controls .year-readout { order: 2; margin: 0; font-size: 1.4rem; min-width: 3ch; }
+  .year-controls #play { order: 1; margin: 0 !important; width: 40px; height: 40px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .year-controls .play-icon { width: auto; }
+  .year-controls .year-slider { order: 3; flex: 1 1 auto; min-width: 0; }
+  .year-controls .form-range { display: block; height: 2rem; }
+  .year-controls .form-range::-webkit-slider-thumb { width: 1.5rem; height: 1.5rem; margin-top: -.5rem; }
+  .year-controls .form-range::-moz-range-thumb { width: 1.5rem; height: 1.5rem; }
+
+  /* Bottom-right, from the bottom up: attribution, then the bar's space, then
+     the legend (Leaflet stacks later controls above earlier ones). */
+  .forecast-map .legend { margin-bottom: 66px; }
+  /* The Esri credit is long and wraps to several lines on a phone; keep it
+     whole (the tiles' terms need it) but smaller */
+  .forecast-map .leaflet-control-attribution { font-size: 9px; line-height: 1.3; }
+  .legend { font-size: 11px; padding: 4px 6px; }
+  .legend i { width: 14px; height: 12px; }
 }

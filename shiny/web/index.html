@@ -41,16 +41,22 @@
 <main id="tab-forecast" class="tab-pane-x">
   <div class="forecast-layout">
     <aside class="forecast-sidebar">
-      <label for="year" class="form-label mb-1">Year</label>
-      <div class="year-readout" id="year-readout" aria-live="polite">&nbsp;</div>
-      <input type="range" class="form-range" id="year" min="0" max="0" step="1" value="0">
-      <div class="d-flex justify-content-between small text-muted year-ends">
-        <span id="year-min"></span><span id="year-max"></span>
+      <!-- On narrow screens app.js moves this block onto the map as a floating bar. -->
+      <div id="year-controls" class="year-controls">
+        <label for="year" class="form-label mb-1 year-label">Year</label>
+        <div class="year-readout" id="year-readout" aria-live="polite">&nbsp;</div>
+        <div class="year-slider">
+          <input type="range" class="form-range" id="year" min="0" max="0" step="1" value="0">
+          <div class="d-flex justify-content-between small text-muted year-ends">
+            <span id="year-min"></span><span id="year-max"></span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="play" aria-label="Play animation">
+          <span class="play-icon" aria-hidden="true">&#9654;</span> <span class="play-label">Play</span>
+        </button>
       </div>
-      <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="play" aria-label="Play animation">
-        <span class="play-icon" aria-hidden="true">&#9654;</span> <span class="play-label">Play</span>
-      </button>
 
+      <div class="sidebar-info">
       <p class="text-muted small mt-3">
         Each dot is a waterpoint. Colour shows the probability it has been
         colonised by toads by the selected year, based on <span class="n-sims">…</span>
@@ -73,6 +79,7 @@
         Forecast last updated: <strong class="updated">…</strong>.<br>
         <a href="https://toadfree.zone" target="_blank" rel="noopener">toadfree.zone</a>
       </p>
+      </div>
     </aside>
 
     <section class="forecast-map card">

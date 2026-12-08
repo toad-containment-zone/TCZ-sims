@@ -116,6 +116,42 @@
     document.addEventListener('fullscreenchange', function () { map.invalidateSize(); });
   }
 
+  // ---- Narrow screens: year controls float over the map ----
+  // On a phone the stacked sidebar pushed the slider off screen, away from the
+  // map. Below the CSS breakpoint the controls move into the map card (moved,
+  // not copied, so the slider/play handlers keep working); above it they go
+  // back to the top of the sidebar.
+  var NARROW = window.matchMedia('(max-width: 767.98px)');
+  var yearControls = document.getElementById('year-controls');
+  var sidebar = document.querySelector('.forecast-sidebar');
+  // Dragging the slider or tapping play must not pan or zoom the map.
+  L.DomEvent.disableClickPropagation(yearControls);
+  L.DomEvent.disableScrollPropagation(yearControls);
+  // The map fills the screen below the navbar (style.css), which wraps to two
+  // lines on small phones, so its height is measured rather than assumed.
+  var navbar = document.querySelector('.tcz-navbar');
+  function setNavHeight() {
+    document.documentElement.style.setProperty('--nav-h', navbar.offsetHeight + 'px');
+  }
+  function placeYearControls() {
+    if (NARROW.matches) card.appendChild(yearControls);
+    else sidebar.insertBefore(yearControls, sidebar.firstChild);
+    setNavHeight();
+    map.invalidateSize();
+  }
+  placeYearControls();
+  // The bar sits just above the attribution line, whose height depends on
+  // how the long Esri credit wraps.
+  var attribution = card.querySelector('.leaflet-control-attribution');
+  if (attribution && window.ResizeObserver) {
+    new ResizeObserver(function () {
+      card.style.setProperty('--attr-h', attribution.offsetHeight + 'px');
+    }).observe(attribution);
+  }
+  if (NARROW.addEventListener) NARROW.addEventListener('change', placeYearControls);
+  else NARROW.addListener(placeYearControls); // older Safari
+  window.addEventListener('resize', setNavHeight);
+
   // ---- Load data ----
   function getJSON(url) {
     return fetch(url).then(function (r) {
@@ -152,7 +188,7 @@
     L.control.layers(null, {
       'TCZ Boundary': tczLayer,
       'Pastoral Boundaries': pastoralLayer
-    }, { collapsed: false }).addTo(map);
+    }, { collapsed: NARROW.matches }).addTo(map); // expanded, it covers much of a phone screen
   }
 
   function init(fc) {
