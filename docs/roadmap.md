@@ -64,7 +64,9 @@ archive has the reasons.
   natural points with no TO assessment never dry (2026-11-26).
 - Restoration is best value, with 100 runs per screen, a 1,000-run confirmation and 1,000-run
   evaluations (2026-11-27).
-- Eradication costs $37,469 per erad-unit per response (2026-11-27).
+- Eradication costs $19,547 per erad-unit per response (2026-12-08; was $37,469 from 2026-11-27).
+  The workbook's final figures are N₀ = 660 and a nightly detection probability of 0.45, so a
+  response takes 10.86 nights (enough to bring 660 toads below one) at $1,800 a night.
 - The Kimberley refit uses the same model structure as the TCZ runs (2026-11-27).
 - **One calibration and model structure for every live application (2026-11-27).**
   - All live applications use the same λ posterior, kernel table, movement mapping, colonisation
@@ -166,12 +168,13 @@ The phases are in dependency order: each uses only the outputs of earlier phases
    - **Fences:**
      - lengths, gates (is `n.gates` complete?) and `erad.units`;
      - **"Shamrock Stn Pivots"** (19.5 km, 3 gates, 7 erad-units), which needs a `Site.ID`, its
-       enclosed records and a cost. It's left out for now and costs about $262k per response;
+       enclosed records and a cost. It's left out for now and costs about $137k per response;
      - the square-fence assumption behind the fence area and `r.eff`.
    - **Costs:**
      - which workbook version is in use;
-     - the eradication days calculation (N₀ = 700, detection probability 0.27, 20.8 days per
-       erad-unit).
+     - the eradication days calculation: **confirmed 2026-12-08** with final figures, N₀ = 660 and
+       detection probability 0.45, giving 10.86 days and $19,547 per erad-unit (was N₀ = 700, 0.27,
+       20.8 days and $37,469).
    - **Control parameters:** tank failure 1%, fence failure 5%, eradication failure 5%, and the
      timing of the annual audit.
    - **Natural points:**
@@ -191,8 +194,9 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      - Replace the flat `design_cost(maintenance.per.year=)` hook with a per-unit column built in
        `build_tcz_units()` from the cost workbook.
    - **Rank on whole-life cost.** Rank on capital + maintenance + expected eradication cost, not
-     capital alone. Eradication is now most of a fence's cost ($18.3M against $16.5M of capital
-     in the full design).
+     capital alone. At the old $37,469 rate, eradication was most of the fences' cost ($18.3M
+     against $16.5M of capital in the full design). At $19,547 it scales to about $9.5M, still a
+     large share (the response counts are from the old calibration and get rerun in Phase 4).
      - `eval_design()` must return eradication events per fence row, not just their sum.
      - Use the new cost in the screening order and in best-value restoration.
    - Add Shamrock Stn Pivots once Phase 3 has its data.
