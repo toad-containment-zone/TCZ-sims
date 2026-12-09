@@ -6,6 +6,9 @@
 # extreme-wet-year kernel in extreme years, and natural-point drying (build_drying_spec()). The
 # control step is on only for drying: nothing here is a tank or fence.
 #
+# Points north and east of (-16.902686, 123.374882) are dropped before setup() (2026-12): their
+# density crossed King Sound and colonised the northern Dampier Peninsula before points to its south.
+#
 # The public site (shiny/prep_app_data.R -> shiny/web/data/) is regenerated in Phase 5, with the
 # final text, so this script no longer writes it unless UPDATE_SITE is TRUE.
 
@@ -16,6 +19,19 @@ source("src/tcz-sims/drying-model.R")
 
 if (!exists("UPDATE_SITE")) UPDATE_SITE <- FALSE
 if (!exists("N_SIMS")) N_SIMS <- 1000
+
+######## drop long-colonised north-east Kimberley points ########
+# Points north and east of this corner sit across King Sound from the Dampier Peninsula; their
+# dispersal density reached the peninsula over the sea, so its northern points were colonised
+# before points further south (2026-12). Remove them before setup(), so setup()'s IDs, the SILO
+# cells and the drying spec all index the filtered all.points.
+NE_CORNER <- c(lon = 123.374882, lat = -16.902686)
+ll <- st_coordinates(st_transform(all.points, 4326))
+drop.ne <- ll[, "X"] > NE_CORNER["lon"] & ll[, "Y"] > NE_CORNER["lat"]
+cat("Dropping", sum(drop.ne), "points north-east of", NE_CORNER["lat"], NE_CORNER["lon"],
+    "(", sum(drop.ne & all.points$colonised != 1), "of them not colonised )\n")
+all.points <- all.points[!drop.ne, ]
+rm(ll, drop.ne)
 
 ######## define target points and point flags ########
 all.points <- all.points |>
