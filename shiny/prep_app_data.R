@@ -148,11 +148,15 @@ colonised_bbox <- all_arrivals |>
 
 tcz_bbox <- st_bbox(tcz_wgs84)
 
+# The northern edge is fixed: forecast.R now drops the long-colonised points north-east of King
+# Sound (2026-12), which pulled the colonised bbox south and the map's opening view with it. This
+# is the edge the site had before that change (colonised ymax + 0.5).
+INITIAL_NORTH <- -15.4386104479999
 initial_bounds <- list(
   lng1 = unname(tcz_bbox["xmin"])      - 0.5,
   lat1 = unname(tcz_bbox["ymin"])      - 0.5,
   lng2 = unname(colonised_bbox["xmax"]) + 0.5,
-  lat2 = unname(colonised_bbox["ymax"]) + 0.5
+  lat2 = INITIAL_NORTH
 )
 
 # ---- Save ----
