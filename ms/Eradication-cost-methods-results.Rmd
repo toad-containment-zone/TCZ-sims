@@ -2,7 +2,9 @@
 title: "Estimating eradication costs"
 author: "Ben Phillips"
 date: "2026-12-14"
-output: html_document
+output:
+  pdf_document: default
+  html_document: default
 ---
 
 ## Background
@@ -45,7 +47,7 @@ $$
 $$
 We can search numerically for the first value of $k$ that satisfies the condition that $\text{P}(X_k \leq 1 | k) \geq 0.95$.
 
-```{r}
+```{r echo=FALSE}
 k <- 1:50
 p <- 0.45
 q <- 1-p
@@ -68,7 +70,7 @@ This calculation also rests on two assumptions about detection. First, it assume
 
 While we now have an estimate of effort per site required to eradicate, we do not have an estimate of cost.  To estimate cost we assume a working unit of two people plus a quad bike and a vehicle, and that this working unit can service two sites per night (for sites in close proximity).  A site in this case is a single pivot, a single homestead, or a single waterpoint.  We have grouped eradication targets in space and given each of them an 'eradication unit' where each site scores half a unit and we look to group sites in space so that a pair of sites will constitute a single eradication unit.
 
-```{r erad-costs, message = FALSE}
+```{r erad-costs, message = FALSE, echo=FALSE}
 library(readxl)
 wb <- file.path(Sys.getenv("DATA_PATH"), "Toads/TCZ/infrastructure/optimisation-data",
                 "Draft QRA data - Fencing unit rates.xlsx")
@@ -89,7 +91,7 @@ sites$cost <- sites$erad.units * unit.cost
 
 A working unit costs $`r format(rate("Personnel"), big.mark = ",")` per night for personnel (two people at $`r format(rate("Personnel") / 2, big.mark = ",")` each), $`r rate("Quad bike")` for the quad bike and $`r rate("Vehicle")` for the vehicle, a total of $`r format(day.rate, big.mark = ",")` per eradication unit per night (Table 1).
 
-```{r unit-cost-table}
+```{r unit-cost-table, echo=FALSE}
 items <- rates[rates$Item %in% c("Personnel", "Quad bike", "Vehicle"), ]
 # the sheet's line items should add up to its per-night total
 stopifnot(sum(items$`cost-per erad-unit`) == day.rate,
@@ -109,7 +111,7 @@ knitr::kable(
 
 A fence that encloses several pivots needs more than one working unit to cover in a night, and its eradication units follow the number of pivots inside it. This is why eradication units loosely follow fence length. The cost of one eradication response at each fenced site is its number of eradication units multiplied by the cost per unit (Table 2). These costs cover only the crew, quad bike and vehicle on the nights of a response. They leave out getting crews to and from remote stations, travel time and accommodation, and any on-costs not already in the day rate, so they are likely to understate the true cost. They are costs per response. The expected eradication cost over the planning period depends on how often each site is colonised, and comes from the simulations.
 
-```{r erad-table}
+```{r erad-table, echo=FALSE}
 knitr::kable(
   data.frame(Site = sites$Fence,
              `Fence length (m)` = format(sites$distance, big.mark = ","),
