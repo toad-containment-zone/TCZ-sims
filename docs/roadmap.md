@@ -64,14 +64,17 @@ archive has the reasons.
   with no TO assessment never dry (2026-11-26; blank Living Waters points too since 2026-12-08).
 - Restoration is best value, with 100 runs per screen, a 1,000-run confirmation and 1,000-run
   evaluations (2026-11-27).
-- Eradication costs $19,547 per erad-unit per response (2026-12-08; was $37,469 from 2026-11-27).
-  The workbook's final figures are N₀ = 660 and a nightly detection probability of 0.45, so a
-  response takes 10.86 nights (enough to bring 660 toads below one) at $1,800 a night.
+- Eradication costs $27,000 per erad-unit per response (2026-12-15; was $19,547 from 2026-12-08
+  and $37,469 from 2026-11-27). The workbook's figures are N₀ = 660 and a nightly detection
+  probability of 0.45, and a response now takes 15 nights at $1,800 a night: the fewest nights
+  with a 99% chance of leaving at most one toad. It was 10.86 nights, the point where 660 toads are
+  expected to fall to one. The derivation and a cost per site are in
+  `ms/Eradication-cost-methods-results.Rmd`.
 - Control parameters (2026-12-08): tank failure stays 1% a year, and fence breach stays 5% per km
   of fence and per gate, with toads exploring a quarter of the perimeter. Eradication failure is no
   longer an assumed 5%: `load-data.R` derives it from the workbook's N₀, detection probability and
   nights. A response fails when 2 or more toads are left, since one toad can't breed, which gives
-  26.4% at N₀ = 660, p = 0.45 and 10.86 nights.
+  0.33% at N₀ = 660, p = 0.45 and 15 nights (2026-12-15; 26.4% at 10.86 nights before).
 - Living Waters points with a blank assessment never dry (2026-12-08). All 12 are outside the TCZ,
   9 of them in the 80 km buffer. At the TCZ, 11 points can now dry, against 20 before.
 - The Kimberley refit uses the same model structure as the TCZ runs (2026-11-27).
@@ -174,18 +177,24 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      - the 100 m merge rule.
    - **Fences:**
      - lengths, gates (is `n.gates` complete?) and `erad.units`;
-     - **"Shamrock Stn Pivots"** (19.5 km, 3 gates, 7 erad-units), which needs a `Site.ID`, its
-       enclosed records and a cost. It's left out for now and costs about $137k per response;
+     - **"Shamrock Stn pivots Perimeter fence"** (19.5 km, 3 gates, 7 erad-units, $189k per
+       response). It has a `Site.ID` in the fencing workbook since 2026-12-15, but that ID isn't in
+       the audit export yet, so it's still left out (`load-data.R` warns). It's expected in the
+       next data iteration, with its enclosed records and a cost;
      - the square-fence assumption behind the fence area and `r.eff`.
    - **Costs:**
      - which workbook version is in use;
      - the eradication days calculation: **confirmed 2026-12-08** with final figures, N₀ = 660 and
        detection probability 0.45, giving 10.86 days and $19,547 per erad-unit (was N₀ = 700, 0.27,
-       20.8 days and $37,469).
+       20.8 days and $37,469). **Revised 2026-12-15** to 15 nights (99% chance of eradication)
+       and $27,000 per erad-unit.
    - **Control parameters:** tank failure 1% and fence breach 5% per km and gate are **confirmed
-     2026-12-08**. Eradication failure is **now derived** (26.4%, see the standing decisions). Still
-     open: none. The annual audit timing is **confirmed 2026-12-08**: one audit a year early in the dry
-     season, after the wet-season arrivals, with any eradication straight after.
+     2026-12-08**. Eradication failure is **now derived** (0.33% since 2026-12-15, 26.4% before; see the standing
+     decisions). Still
+     open: none. The annual audit timing is **confirmed 2026-12-08, revised 2026-12-15**: one audit a year
+     in September, after the wet-season arrivals, with eradication responses in October–November
+     (the late dry season, when toads gather at water and the November detection estimate
+     applies; it was early in the dry season, when detection is lower).
    - **Natural points:**
      - the drying classes: **confirmed 2026-12-08** (Always Wet never dries; Sometimes Dry and
        Don't Know can);
@@ -231,8 +240,11 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      (`attr(ev, "erad.events.row")` from `eval_design()`) × its $ per response. A design's own
      eradication cost still comes from its own runs. At the old $37,469 rate, eradication was most of the fences' cost ($18.3M
      against $16.5M of capital in the full design). At $19,547 it scales to about $9.5M, still a
-     large share (the response counts are from the old calibration and get rerun in Phase 4).
-   - Add Shamrock Stn Pivots once Phase 3 has its data.
+     large share (the response counts are from the old calibration and get rerun in Phase 4). At
+     $27,000 and 0.33% failure, both the cost per response and the number of repeat responses
+     change, so this needs the rerun too (2026-12-15).
+   - Add Shamrock Stn Pivots once Phase 3 has its data (expected in the next data iteration;
+     `load-data.R` warns until its `Site.ID` is in the audit export).
    - Final runs with the Phase 1 posteriors and the Phase 3 corrections, at 100 / 1,000 / 1,000.
    - **Sensitivity analysis.** **Set agreed and built 2026-12-08** (the lead). Each case re-runs the
      whole optimisation with one assumption at a low or high value, on the base run's seeds:
@@ -434,9 +446,10 @@ and APS-141.
 **Settled before the review (2026-12-08):** with the lead, everything on the checklist that doesn't
 depend on the register:
 - **Costs:** the final eradication figures (N₀ = 660, detection probability 0.45) give $19,547
-  per erad-unit.
-- **Control parameters:** eradication failure is now derived (26.4%); tank failure, fence breach
-  and the audit timing are confirmed.
+  per erad-unit (revised 2026-12-15 to 15 nights and $27,000).
+- **Control parameters:** eradication failure is now derived (26.4%; 0.33% since 2026-12-15);
+  tank failure, fence breach and the audit timing are confirmed (audit in September and
+  eradication in October–November since 2026-12-15).
 - **Natural points:** blank Living Waters points never dry. The drying classes and the LaGrange
   rule are confirmed, and p = 0.25 becomes a stated assumption tested in the sensitivity analysis.
 - **Setup:** the front fits, the 80 km buffer, the worst-case start, the breach test and the SILO

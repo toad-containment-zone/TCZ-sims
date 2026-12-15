@@ -35,11 +35,18 @@ names(tcz.costs) <- tolower(make.names(names(tcz.costs)))
 ## Fence lengths for long fencing areas
 fence.lengths <- readxl::read_xlsx(path = file.path(data.dir, "optimisation-data/Draft QRA data - Fencing unit rates.xlsx"),
                                sheet = "fence-lengths")
-# fences with no Site.ID aren't in the audit yet (e.g. "Shamrock Stn Pivots", 2026-11-27): no location
-# or cost, so they're left out until they have one
+# fences with no Site.ID aren't in the audit yet: no location or cost, so they're left out until they
+# have one. A Site.ID that isn't in the audit export joins to no site below, so that fence is left out
+# too, with a warning ("Shamrock Stn pivots Perimeter fence" has a Site.ID, but it isn't in this
+# export; it's expected in the next data iteration, 2026-12-15)
 if (any(is.na(fence.lengths$Site.ID)))
   message("Skipping fence(s) with no Site.ID: ", paste(fence.lengths$Fence[is.na(fence.lengths$Site.ID)], collapse = ", "))
 fence.lengths <- fence.lengths |> filter(!is.na(Site.ID))
+# a Site.ID that isn't in the audit export would join to nothing below and drop out silently
+fence.missing <- fence.lengths |> filter(!Site.ID %in% tcz.sites$X_record_id)
+if (nrow(fence.missing) > 0)
+  warning("Fence(s) whose Site.ID isn't in the audit export, left out of the model: ",
+          paste(fence.missing$Fence, collapse = ", "))
 # eradication: a fence's erad.units (crews of two + quad bike needed to cover it in a night) times the
 # total cost per erad-unit per response (the sheet's day rate x n-days, from its
 # Eradication-days-calculations sheet)
@@ -49,8 +56,9 @@ erad.cost.per.unit <- erad.sheet$`cost-per erad-unit`[erad.sheet$Item %in% "Tota
 stopifnot(length(erad.cost.per.unit) == 1, erad.cost.per.unit > 0, !anyNA(fence.lengths$erad.units))
 # eradication failure, from the same sheet's N_0, nightly detection probability and n-days: each of
 # N_0 toads escapes every night with probability 1 - p, and a response fails when 2 or more toads are
-# left, since a single toad can't breed (project lead, 2026-12-08). At N_0 = 660, p = 0.45 and 10.86
-# nights about one toad is left on average, so a response fails about 26% of the time.
+# left, since a single toad can't breed (project lead, 2026-12-08). At N_0 = 660 and p = 0.45, 15 nights
+# gives a 99% chance of eradication (ms/Eradication-cost-methods-results.Rmd), so a response fails
+# about 0.3% of the time (15 nights since 2026-12-15; 10.86 nights and 26% before).
 erad.days <- readxl::read_xlsx(path = file.path(data.dir, "optimisation-data/Draft QRA data - Fencing unit rates.xlsx"),
                                sheet = "Eradication-days-calculations", col_names = FALSE, .name_repair = "unique_quiet")
 erad.param <- setNames(suppressWarnings(as.numeric(erad.days[[2]])), erad.days[[1]])

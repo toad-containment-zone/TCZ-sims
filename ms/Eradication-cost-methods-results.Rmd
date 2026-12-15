@@ -1,0 +1,122 @@
+---
+title: "Estimating eradication costs"
+author: "Ben Phillips"
+date: "2026-12-14"
+output: html_document
+---
+
+## Background
+
+In 2026 we planned to undertake some small local eradication trials to estimate the effort required to achieve local eradication.  These plans were stymied by early rain at our intended study sites, which caused toads to disperse.  We still need to estimate a cost for eradication in order to optimise the TCZ design.  How can we do this?
+
+Fortunately, our Honours student, Harry, had been running some mark-recapture trials on Liveringa and Yeeda stations.  These trials were set up at the beginning of 2026 with the intention of estimating survival differences between invasion front and core populations. These mark-recapture data can be used to estimate individual-level detection probability, which is the key variable determining how much effort is required to find every toad.
+
+## Mark-recapture methods
+
+All toads (n = 55) were PIT-tagged in May 2026 at three sites on Liveringa and Yeeda stations: LIV02 (n = 28), YE06 (n = 13) and YE07 (n = 14). These sites were then resurveyed in July–August and November, with 3–6 consecutive nights per site in each survey session. Each night per session involved capturing every toad that could be found at each site, recording total number of toads caught as well as which individuals were recaptures of the initial marked set. This repeat sampling allows us to estimate detection probability in each session and apparent survival between sessions. We estimated detection probability and apparent survival with a Bayesian robust-design model in a state-space formulation. The three sessions were the primary occasions and the nights within each session were the secondary occasions. Because no animals were tagged after May, the model was conditioned on marking. Each animal was known to be alive in May, and its tagging night was not counted as a recapture opportunity. Nights not surveyed at a site added nothing to the likelihood. Whether an animal was alive in each later session was a latent state. An animal alive in one session survived to the next with probability $\phi_m^{\Delta}$, where $\phi_m$ is monthly apparent survival and $\Delta$ is the time between session midpoints (2.2~months from May to July--August, 3.3~months from July--August to November). An animal that was alive was detected on each night with probability $p$, estimated separately for each session. With repeated nights in November, November $p$ can be estimated separately from survival, which is not possible in a standard three-occasion Cormack--Jolly--Seber model. This model assumed that the population was closed within each session, and that there was no temporary emigration, tag loss or behavioural response to capture. It also assumed that $p$ was the same for all individuals within a site and session. Survival is apparent, so permanent emigration cannot be told apart from death. We fitted the model once with site-specific $p$ and $\phi_m$ and once with parameters shared across sites. From each fit we derived the probability that an animal still alive was detected at least once in November, $p^* = 1 - (1 - p)^5$. We also derived cumulative survival from May to November and the number of tagged animals alive in November.
+
+As a check that does not use survival, we fitted a closed-population model ($M_0$) to the five November nights alone. It included every tagged animal, whether or not it was caught in November. Each animal was present in November with probability $\psi$, and an animal that was present was detected on each night with probability $p$. Because the number of tagged animals is known, this is equivalent to data augmentation with a fixed, known augmentation size. All detection, survival and $\psi$ parameters had $\mathrm{Uniform}(0, 1)$ priors. Models were fitted in JAGS through the jagsUI package (v1.6.3) in R 4.6.1, with three chains of 22,000 iterations each: 1,000 for adaptation, 2,000 discarded as burn-in, and the rest thinned by 5. Convergence was checked with trace plots and the Gelman--Rubin statistic (all $\hat{R} \leq 1.001$). We report posterior medians with 95\% equal-tailed credible intervals (CrI).
+
+## Mark-recapture results
+
+In November, per-night detection of tagged animals still alive was estimated as 0.44 (95\% CrI 0.33--0.57) at LIV02, 0.40 (0.26--0.55) at YE06 and 0.52 (0.38--0.66) at YE07, and 0.45 (0.37--0.53) in the pooled model. Over five nights, an animal still alive therefore had a high chance of being detected at least once: $p^*$ was 0.92--0.98 at the three sites and 0.95 (0.90--0.98) pooled. Per-night detection was lower and more variable in the earlier sessions. It ranged from 0.12 (0.06--0.19) at LIV02 to 0.38 (0.23--0.54) at YE07 in July--August. Monthly apparent survival from May to July--August was lowest at LIV02 ($\phi_m = 0.80$, 0.67--0.93), compared with 0.90 (0.74--0.99) at YE06 and 0.94 (0.80--1.00) at YE07. From July--August to November it was 0.92--0.96 at every site. Cumulative survival from May to November was 0.52 (0.34--0.70) at LIV02, 0.64 (0.37--0.88) at YE06 and 0.65 (0.40--0.86) at YE07, and 0.63 (0.49--0.76) pooled. On that basis, an estimated 16 of 28, 9 of 13 and 10 of 14 tagged animals were still alive in November. These estimates are close to the numbers actually caught (15, 9 and 10), consistent with the high $p^*$. The November-only closed model gave almost the same detection estimates: $p = 0.44$ (0.32--0.56), 0.39 (0.24--0.54) and 0.52 (0.38--0.66) per night, and 0.45 (0.37--0.53) pooled. It estimated that 57\% (38--76\%), 74\% (46--96\%) and 72\% (47--92\%) of tagged animals were present at LIV02, YE06 and YE07, and 65\% (51--78\%) pooled ($\psi$). These figures closely match the robust-design survival estimates, so the November detection estimates do not depend on the survival structure.
+
+For now, we take the pooled model from the robust model as our best estimate and take $p = 0.45$ (CrI 0.37--0.53) as our best estimate of individual-level detection probability. Detection was much lower in July--August than in November, so this choice rests on when eradication happens. The TCZ's annual audit runs in September, and eradication responses are scheduled for October--November. This is the late dry season, when toads gather at the remaining water, as they did at Harry's sites in November, so we use the November estimate.
+
+
+## Population size
+
+To estimate eradication effort, we also need an estimate of initial population size, $N_0$.   We can estimate population size at each of Harry's sites, but these sites are a biased set of possible sites.  They were chosen specifically because they had a low density of toads (to make the fieldwork tractable).  This is reasonable for estimating detection probabilities, but not for providing a safe benchmark for the average toad density. Here, we plan for a population size of 660, which is the mean population size reported by Florance *et al.* 2011 in their work on eradication of toads around artificial waterpoints in long-colonised areas of the Victoria River District (as used in Dunlop *et al.* 2025), and we take this value as the target initial population size for further analysis.  That is, $N_0 = 660$. This is probably a cautious figure. Populations at TCZ sites should usually be found within a year of arriving, so they will usually be much smaller than the long-established populations that Florance *et al.* removed.
+
+
+## Eradication effort from detection probability
+
+We now have everything we need to estimate the number of days effort to achieve eradication.  If we claim that eradication is achieved if there is fewer than two toads left at the site, we are looking for the situation where there is either 0 or 1 toad left.  We can estimate an expected time to eradication simply as the number of nights until the expected number of toads left falls to one, $\bar t = \frac{\log(1/N_0)}{\log(1-p)}$, where $N_0$ is the initial population size, and $p$ is the detection probability. With $N_0 = 660$ and $p = 0.45$, this yields an expected time to eradication of 10.9 days.
+
+This estimate is misleading however: it is the *expected* time to eradication, so eradication will fail in a large fraction of cases if we only put in 10.9 days.  Instead, we need to find the number of nights, $k$, after which there is, say, a 95% chance of there being $\leq 1$ animal left.  This is a more complicated problem, but can be obtained from the cumulative mass function of the Binomial distribution.  Here, the number of animals left after $k$ sampling occasions would be:
+
+$$
+X_k \sim \text{Binomial}(N_0, q^k),
+$$
+where $q = 1-p$.  Here, a success, is equivalent to $X_k \leq 1$, so
+
+$$
+\text{P}(X_k \leq 1 | k) = (1 - q^k)^{N_0} + N_0q^k(1 - q^k)^{N_0-1}.
+$$
+We can search numerically for the first value of $k$ that satisfies the condition that $\text{P}(X_k \leq 1 | k) \geq 0.95$.
+
+```{r}
+k <- 1:50
+p <- 0.45
+q <- 1-p
+N0 <- 660
+pfun <- function(x) pbinom(1, size = N0, q^x)
+t.95 <- min(which(sapply(k, pfun) > 0.95))
+t.99 <- min(which(sapply(k, pfun) > 0.99))
+# sensitivity to p: nights for 99% eradication, and failure at t.99 nights, at the 95% CrI bounds
+p.ci <- c(0.37, 0.53)
+t99.ci <- sapply(p.ci, function(pp) min(which(pbinom(1, N0, (1 - pp)^k) > 0.99)))
+fail.ci <- 1 - pbinom(1, N0, (1 - p.ci)^t.99)
+```
+When we do this, we find that we can achieve 95% probability of eradication with $k=$ `r t.95` days, and 99% probability of eradication with $k=$ `r t.99` days.
+
+Note that we have not propagated uncertainty in $p$ into this estimate, and the result is sensitive to it. Across the 95\% CrI for $p$ (`r p.ci[1]`--`r p.ci[2]`), 99% probability of eradication takes between `r t99.ci[2]` and `r t99.ci[1]` nights. Put another way, if $p$ were at the lower bound, `r p.ci[1]`, a response of `r t.99` nights would fail (leave two or more toads) `r round(100 * fail.ci[1])`% of the time, rather than `r signif(100 * (1 - pfun(t.99)), 1)`% at $p = `r p`$.
+
+This calculation also rests on two assumptions about detection. First, it assumes that $p$ does not depend on density. We estimated $p$ at sites with few toads (9--15 tagged animals alive per site in November), whereas at $N_0 = 660$ a crew would catch around 300 toads on the first night. We judge that two people can still handle these numbers, but if handling time or crowding lowered $p$ at high density, more nights would be needed. Second, it assumes that every toad has the same chance of being caught each night. If some toads are harder to catch than others, they will tend to be the last ones left, and the number of nights needed will be underestimated.
+
+## Estimating cost
+
+While we now have an estimate of effort per site required to eradicate, we do not have an estimate of cost.  To estimate cost we assume a working unit of two people plus a quad bike and a vehicle, and that this working unit can service two sites per night (for sites in close proximity).  A site in this case is a single pivot, a single homestead, or a single waterpoint.  We have grouped eradication targets in space and given each of them an 'eradication unit' where each site scores half a unit and we look to group sites in space so that a pair of sites will constitute a single eradication unit.
+
+```{r erad-costs, message = FALSE}
+library(readxl)
+wb <- file.path(Sys.getenv("DATA_PATH"), "Toads/TCZ/infrastructure/optimisation-data",
+                "Draft QRA data - Fencing unit rates.xlsx")
+rates <- read_xlsx(wb, sheet = "eradication-costs-per-erad-unit")
+rate <- function(item) rates$`cost-per erad-unit`[rates$Item %in% item]
+day.rate <- rate("Total-cost-per-erad-unit-per-day")
+erad.param <- read_xlsx(wb, sheet = "Eradication-days-calculations",
+                        col_names = FALSE, .name_repair = "unique_quiet")
+erad.param <- setNames(suppressWarnings(as.numeric(erad.param[[2]])), erad.param[[1]])
+n.nights <- erad.param[["n-days"]]
+# the workbook's nights and detection probability should match the calculation above
+stopifnot(n.nights == t.99, erad.param[["detection-probability"]] == p, erad.param[["N_0"]] == N0)
+unit.cost <- day.rate * n.nights
+p.fail <- 1 - pfun(n.nights)
+sites <- read_xlsx(wb, sheet = "fence-lengths")
+sites$cost <- sites$erad.units * unit.cost
+```
+
+A working unit costs $`r format(rate("Personnel"), big.mark = ",")` per night for personnel (two people at $`r format(rate("Personnel") / 2, big.mark = ",")` each), $`r rate("Quad bike")` for the quad bike and $`r rate("Vehicle")` for the vehicle, a total of $`r format(day.rate, big.mark = ",")` per eradication unit per night (Table 1).
+
+```{r unit-cost-table}
+items <- rates[rates$Item %in% c("Personnel", "Quad bike", "Vehicle"), ]
+# the sheet's line items should add up to its per-night total
+stopifnot(sum(items$`cost-per erad-unit`) == day.rate,
+          all(items$`cost-per-day` * items$n.units == items$`cost-per erad-unit`))
+fmt <- function(x) ifelse(is.na(x), "", format(x, big.mark = ","))
+knitr::kable(
+  data.frame(Item = c(items$Item, "Total per night",
+                      sprintf("Total per response (%d nights)", n.nights)),
+             `Cost per day (\\$)` = fmt(c(items$`cost-per-day`, NA, NA)),
+             `Number per unit` = fmt(c(items$n.units, NA, NA)),
+             `Cost per eradication unit (\\$)` = fmt(c(items$`cost-per erad-unit`, day.rate, unit.cost)),
+             check.names = FALSE),
+  align = "lrrr",
+  caption = "Table 1. Assumed costs of one eradication unit (two people, a quad bike and a vehicle), from the 'eradication-costs-per-erad-unit' sheet of the QRA fencing workbook.")
+```
+ We plan each eradication response to run for $k =$ `r n.nights` nights, the 99% target above. One response therefore costs $`r format(unit.cost, big.mark = ",")` per eradication unit. At $p = `r p`$, `r n.nights` nights leaves two or more toads (a failed response) with probability `r signif(p.fail, 2)`.
+
+A fence that encloses several pivots needs more than one working unit to cover in a night, and its eradication units follow the number of pivots inside it. This is why eradication units loosely follow fence length. The cost of one eradication response at each fenced site is its number of eradication units multiplied by the cost per unit (Table 2). These costs cover only the crew, quad bike and vehicle on the nights of a response. They leave out getting crews to and from remote stations, travel time and accommodation, and any on-costs not already in the day rate, so they are likely to understate the true cost. They are costs per response. The expected eradication cost over the planning period depends on how often each site is colonised, and comes from the simulations.
+
+```{r erad-table}
+knitr::kable(
+  data.frame(Site = sites$Fence,
+             `Fence length (m)` = format(sites$distance, big.mark = ","),
+             `Eradication units` = sites$erad.units,
+             `Cost per response (\\$)` = format(sites$cost, big.mark = ","),
+             check.names = FALSE),
+  align = "lrrr",
+  caption = sprintf("Table 2. Cost of one eradication response (%d nights at $%s per eradication unit per night) at each fenced site, from the 'fence-lengths' sheet of the QRA fencing workbook.",
+                    n.nights, format(day.rate, big.mark = ",")))
+```
