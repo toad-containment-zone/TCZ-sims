@@ -83,8 +83,9 @@ design_cost <- function(units.sim, remove, eradication = 0)
 # backward greedy search (single pass, most expensive first by rank.cost: installation + 50-year
 # maintenance (add_maintenance()) + expected eradication cost (tcz-optimise.R, from the full design)). A candidate whose removal produces any
 # breach in n.screen runs is kept and never retested. The final design is confirmed with n.confirm
-# runs on a separate seed block; while that finds breaches, one removed unit is restored and the
-# design re-confirmed:
+# runs on a separate seed block; while that finds more than max.breach breaches (the tolerance:
+# 0 = "0 in n.confirm"; 5 in 1,000 since 2026-12-19, the lead), one removed unit is restored and
+# the design re-confirmed:
 #   restore = "best"    (default; project lead's decision, 2026-11-27) replay the runs that breached
 #                       with each still-removed unit restored in turn, and restore the unit that fixes
 #                       the most breaches per rank.cost dollar (ties: cheaper, then unit_id). If no single unit
@@ -94,7 +95,7 @@ greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100
                             seed = 20261126, max.candidates = Inf,
                             cores = max(1, detectCores() - 2), drying.matrix = NULL,
                             pairs.extreme = NULL, extreme.ref = NULL, drying.spec = NULL,
-                            restore = c("best", "reverse")) {
+                            restore = c("best", "reverse"), max.breach = 0) {
   restore <- match.arg(restore)
   ev_args <- list(pairs = pairs, gens = gens, stop.on.target = TRUE, cores = cores,
                   drying.matrix = drying.matrix, pairs.extreme = pairs.extreme,
@@ -129,7 +130,7 @@ greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100
   }
   log <- do.call(rbind, log)
 
-  # confirmation, restoring one unit at a time until it finds no breaches
+  # confirmation, restoring one unit at a time until it finds at most max.breach breaches
   removal.order <- log$row[log$decision == "removed"]
   restorations <- list()
   conf.seed <- seed + 1e6
@@ -137,7 +138,7 @@ greedy_backward <- function(st, pairs, units.sim, n.screen = 20, n.confirm = 100
     conf <- ev(remove, n.confirm, conf.seed)
     n.breach <- sum(conf$breach)
     cat(sprintf("Confirmation: %d/%d breaches with %d units removed\n", n.breach, n.confirm, sum(remove)))
-    if (n.breach == 0) break
+    if (n.breach <= max.breach) break
     still.removed <- removal.order[remove[removal.order]]
     if (length(still.removed) == 0) {
       warning("confirmation still finds breaches with every unit restored")

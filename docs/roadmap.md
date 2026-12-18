@@ -42,7 +42,8 @@ optimisation steps 1–6, with every decision, result table and check.
   240 units (11 tanks dropped) for $83.82M over 50 years, against $86.41M for the full design,
   with 0/1000 breaches. The provisional design above is superseded. The greedy removed the
   Shelamar and Shamrock Station fences first and restored them last, to clear the final 3 of 1,000
-  confirmation breaches; a 10,000-run check of what they buy is in hand. High tank failure breaches
+  confirmation breaches; a 10,000-run check finds they buy no measurable breach-risk
+  reduction (0.12% with, 0.17% without), only lower toad presence inside the TCZ. High tank failure breaches
   even with everything kept. See "Phase 4: final runs".
 - **Phase 3 (input-data review) is done (2026-12-18).** The review produced a site workbook,
   which `load-data.R` now reads (an interim input until the warehouse research export exists). See
@@ -565,13 +566,43 @@ are out of 1,000 evaluation runs.
     runs, about what the "0 in 1,000" target allows, not a separate effect of the fences.
   - The optimiser has therefore already tested removing them. What it doesn't measure, because the
     target is pass/fail, is how much risk they buy: `tcz-fence-check.R` evaluates the base design
-    with and without both fences on 10,000 paired runs (results to follow).
+    with and without both fences on 10,000 paired runs (seed block `seed + 3e6`).
+  - **Fence check result (10,000 runs each, 2026-12-18):**
+
+    | Design | Cost | Breaches | Breach risk (95% CI) | TCZ point-years |
+    |---|---|---|---|---|
+    | Base optimised (229 units) | $83.83M | 12 | 0.12% (0.06–0.21%) | 28.8 |
+    | Without U001, U002 (227) | $51.29M | 17 | 0.17% (0.10–0.27%) | 131.0 |
+
+    16 runs breach only without the fences and 11 only with them (the random streams diverge
+    once a fence acts), so the difference, 5 in 10,000, is indistinguishable from zero (sign
+    test p = 0.44). Both designs sit inside the ~0.3% the "0 in 1,000" target allows. On the
+    breach objective the two fences buy no measurable risk reduction for $32.5M; the greedy
+    restored them for 3 confirmation runs that were noise. What they do change is toad
+    presence inside the TCZ (4.5× higher without them) and eradication spending ($21.2M against
+    $2.7M). That comparison flatters the no-fence design: an unfenced site with toads costs
+    nothing in the model, because eradication is costed only at fences.
 - **Tank failure 5%:** the full design itself breaches in 30/1000 runs, so nothing can be dropped
   (the greedy warns that confirmation still breaches with every unit restored). At that failure
   rate the current design is not enough.
 - **Fence breach 2.5%** has the most breaches of any case that dropped units (7; upper 95% bound
   1.4%); with more reliable fences the greedy drops 13 units the base keeps.
-- **Open for the lead:** whether the fences' risk reduction (from the 10,000-run check) is worth
-  about $33M, which also turns on the eradication cost per response, not varied in the sensitivity
-  set; and whether a 5% tank failure rate is plausible enough to plan for.
+- **Decisions (the lead, 2026-12-19):**
+  - **Confirmation tolerance: 5 breaches in 1,000.** The confirmation now stops restoring once it
+    finds at most 5 breaches in 1,000 (`max.breach` in `greedy_backward()`, set in
+    `tcz-optimise.R`): 0.5% observed, 95% upper bound about 1.2%, against about 0.3% for "0 in
+    1,000". The 100-run screen still keeps a unit on any breach. The 0-tolerance outputs are in
+    `out/archive/optimisation-tol0-2026-12-18/`. The methods text (`ms/tcz-optimisation-methods.qmd`,
+    "zero breaches") changes in Phase 5.
+  - **The two big fences** go to the optimiser under the new rule, with the caveats above (TCZ
+    presence isn't in the objective, eradication is costed only at fences).
+  - **Base rerun at 5 in 1,000 (2026-12-19, 7.8 min):** the confirmation stopped at 4/1000 with
+    14 units removed: the 11 tanks before plus U001 (Shelamar fence), U002 (Shamrock Station
+    perimeter fence) and U006 (Rocky yard tank). 226 units, **$50.14M** ($14.53M installation,
+    $32.91M maintenance, $2.69M eradication) against $83.82M at 0 tolerance; 1/1000 breaches in
+    the evaluation (95% upper bound 0.56%); TCZ point-years 130.6 against 28.6; CE 308 against
+    187. Of the $33.7M saved, $18.5M is eradication not spent at the two fences. The sensitivity
+    cases were run at 0 tolerance and haven't been rerun.
+  - **Tank failure 5% stays in the set as a warning case:** the TCZ will aim for much lower
+    failure, but if failure gets that high the zone fails even with every unit kept.
 

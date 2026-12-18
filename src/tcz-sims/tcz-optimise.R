@@ -5,7 +5,7 @@
 # eradication responses costed per fence (erad.units x $ per erad-unit night, load-data.R).
 #   1. do-nothing counterfactual (every intervention removed) and full design, 1,000 full-horizon runs each
 #   2. backward greedy search (most expensive first, 100 runs per test) + 1,000-run confirmation,
-#      restoring the best-value removed unit while the confirmation finds breaches
+#      restoring the best-value removed unit while the confirmation finds more than max.breach
 #   3. optimised design, 1,000 full-horizon runs; breach probability, point-years avoided, cost and CE
 # Outputs go to out/optimisation/.
 #
@@ -26,7 +26,11 @@ dir.create(out.dir, recursive = TRUE, showWarnings = FALSE)
 
 n.eval    <- if (SMOKE) 4 else 1000 # full-horizon evaluation runs per design
 n.screen  <- if (SMOKE) 2 else 100
-n.confirm <- if (SMOKE) 4 else 1000 # "0 in 1,000" bounds the breach risk at about 0.3%
+n.confirm <- if (SMOKE) 4 else 1000
+# confirmation tolerance (the lead, 2026-12-19): stop restoring at <= 5 breaches in 1,000 (0.5%;
+# 95% upper bound about 1.2%). "0 in 1,000" (about 0.3%) let 3 noisy runs keep $32.5M of fences
+# (docs/roadmap.md, "Phase 4: final runs").
+max.breach <- if (SMOKE) 0 else 5
 max.cand  <- if (SMOKE) 5 else Inf
 seed      <- 20261126
 
@@ -81,7 +85,7 @@ cat("Greedy search...\n")
 greedy <- greedy_backward(st, pairs, tcz.units.sim, n.screen = n.screen, n.confirm = n.confirm,
                           seed = seed, max.candidates = max.cand,
                           pairs.extreme = pairs.extreme, extreme.ref = rain.years$ref$extreme,
-                          drying.spec = drying.spec, restore = "best")
+                          drying.spec = drying.spec, restore = "best", max.breach = max.breach)
 
 ######## 3. optimised design ########
 cat("Optimised design...\n")
