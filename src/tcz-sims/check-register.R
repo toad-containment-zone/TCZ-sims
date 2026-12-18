@@ -1,5 +1,10 @@
 # check-register.R
 #
+# RETIRED 2026-12-18: kept as the record of the 8 Dec register check. load-data.R now reads the
+# 18 Dec site workbook and the 16 Dec cost workbook, so this script is pinned to the inputs it
+# checked then (the 27 Oct audit export, the 9 Jul cost workbook in z-old/, the Shelamar enclosure
+# list) rather than to the live scripts.
+#
 # Read-only check of an asset-register copy (toad-containment-zone/asset-register output) against
 # what TCZ-sims reads now (Phase 3, docs/roadmap.md): the Fulcrum audit export in load-data.R, the
 # cost workbook ("Analysis": ParentID + Cost/Site), the fence-lengths sheet (Site.ID) and the fence
@@ -27,11 +32,19 @@ out.dir <- "out/register-check"
 dir.create(out.dir, recursive = TRUE, showWarnings = FALSE)
 MERGE_DIST <- 100 # m, as build_tcz_units()
 
-# fence.enclosures (and the data.dump.id below) are read from the live scripts, so the check follows
-# whatever TCZ-sims currently uses
-source("src/tcz-sims/build-tcz-units.R")
-data.dump.id <- sub('.*"(.*)".*', "\\1", grep("^data.dump.id <-", readLines("src/tcz-sims/load-data.R"), value = TRUE))
-stopifnot(length(data.dump.id) == 1)
+# the inputs load-data.R read before 2026-12-18
+data.dump.id <- "089e7bef-6ea8-45d7-a819-a1c964d552fb"
+fence.enclosures <- tibble::tribble(
+  ~fence,             ~X_record_id,                           ~name,                               ~role,
+  "Shelemar Station", "4b523d19-0507-4f30-a6fa-57198c64b1db", "Homestead",                         "anchor",
+  "Shelemar Station", "b0494d15-3276-4a99-bfe8-5062215a205f", "P6 bore",                           "enclosed",
+  "Shelemar Station", "1726d2c6-8086-4a9e-815b-29ee7fbcf26a", "P3 bore",                           "enclosed",
+  "Shelemar Station", "84f4db18-592b-4465-ae3d-aad472f707a6", "Roper 1 bore",                      "enclosed",
+  "Shelemar Station", "58ebddd8-4b98-4c82-8d44-c28ccacae11d", "Roper 2 bore",                      "enclosed",
+  "Shelemar Station", "c03563db-a23d-42f2-889e-d656ab5402fe", "Typical valve installation",        "enclosed",
+  "Shelemar Station", "62bcba07-9446-461b-aba0-644ab6b24354", "Perimeter fence",                   "fence-line",
+  "Shelemar Station", "8f4d571c-d68e-4ada-98f4-ba8b55445225", "Shelemar Perimeter Fence West - 3", "fence-line"
+)
 
 ######## inputs ########
 read_reg <- function(f) read.csv(file.path(reg.dir, f), stringsAsFactors = FALSE, na.strings = c("", "NA"))
@@ -47,7 +60,7 @@ ex <- st_drop_geometry(export) |>
             ex_x = st_coordinates(export)[, 1], ex_y = st_coordinates(export)[, 2])
 
 wb <- file.path(data.dir, "optimisation-data/Draft QRA data - Fencing unit rates.xlsx")
-costs <- readxl::read_xlsx(file.path(data.dir, "optimisation-data/Activity Steps Toad project - 4 crew - 9Jul26.xlsx"),
+costs <- readxl::read_xlsx(file.path(data.dir, "optimisation-data/z-old/Activity Steps Toad project - 4 crew - 9Jul26.xlsx"),
                            sheet = "Analysis", .name_repair = "unique_quiet") |>
   filter(!is.na(ParentID)) |>
   transmute(fulcrum_record_id = ParentID, station = Station, cost_site_name = Site, cost = `Cost/Site`)

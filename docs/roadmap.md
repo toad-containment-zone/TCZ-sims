@@ -38,10 +38,9 @@ optimisation steps 1–6, with every decision, result table and check.
   - The null model's average front speed matches the observed one (27–28 km a year against 29.3),
     but it doesn't reproduce the year-to-year swings.
   - The public site still shows the September forecast until Phase 5.
-- **Phase 3 (input-data review) has started (2026-12-01).** It begins with questions for the
-  asset register's final audit review this week; see "Detailed phase plans".
-  - The rest of Phase 3 waits for the canonical dataset of TCZ artificial sites that review
-    produces.
+- **Phase 3 (input-data review) is done (2026-12-18).** The review produced a site workbook,
+  which `load-data.R` now reads (an interim input until the warehouse research export exists). See
+  "Detailed phase plans" for what was decided.
 
 ## Standing decisions (carried forward)
 
@@ -243,8 +242,8 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      large share (the response counts are from the old calibration and get rerun in Phase 4). At
      $27,000 and 0.33% failure, both the cost per response and the number of repeat responses
      change, so this needs the rerun too (2026-12-15).
-   - Add Shamrock Stn Pivots once Phase 3 has its data (expected in the next data iteration;
-     `load-data.R` warns until its `Site.ID` is in the audit export).
+   - Add Shamrock Stn Pivots. **Done 2026-12-18**: it is SHAMS-061, a $1.29M fence (19.5 km, 3
+     gates, 7 erad-units) and a candidate like any other unit.
    - Final runs with the Phase 1 posteriors and the Phase 3 corrections, at 100 / 1,000 / 1,000.
    - **Sensitivity analysis.** **Set agreed and built 2026-12-08** (the lead). Each case re-runs the
      whole optimisation with one assumption at a low or high value, on the base run's seeds:
@@ -476,3 +475,42 @@ October export, but its cost row's ParentID matches no site, so the cost needs r
 - Still open on the checklist: the items that depend on the register (uncosted works, orphan
   costs, fence enclosures, Shamrock Stn Pivots, the 100 m merge rule, fence lengths and gates).
   Everything else on the checklist is settled, including the buffer, targets and SILO check.
+
+**Review outcome (2026-12-18).** The review produced one workbook,
+`optimisation-data/TCZ sites - all sites for the optimisation (18 Dec).xlsx`: 293 audit records
+(272 current), each current site's role, cultural audit colour and fence membership, and a Fences
+tab. Costs are on the "Cost-sheet" tab of `Activity Steps Toad project - 4 crew - 16Dec26.xlsx`
+(the 9 Jul workbook is in `z-old/`). Decisions (the lead, 2026-12-18), all now in `load-data.R`
+and `build-tcz-units.R`:
+- **Input:** the workbook replaces the 27 Oct audit export. It is interim: TCZ-sims reads the
+  warehouse research export once that exists.
+- **Roles:**
+  - *Inactive* (24 sites; no water, or not managed): left out of the model entirely, the forecast
+    included.
+  - *Monitoring* (12, with APS-114): controlled like a tank (same failure rate), at no cost, and never removed.
+    FDS-035's $20,075 is dropped.
+  - *Maintenance* (35): costed and removable. 19 pipeline items (valves, PRVs, breathers,
+    mainlines) are a new cost type, **plumbing**: $1,000 installation value, 20% a year, a 20-year
+    life ($12,000 over 50 years), failing like a tank. The rest are tanks valued at the median
+    tank cost ($60,225), as before. Dams are tanks.
+  - *Active* (202): as before.
+- **Control:** a site that is or is inside a fence on the Fences tab is part of that fence's unit;
+  every other site is a toad-proof tank. Nothing is decommissioned.
+- **Sites:** the register's sites are final, so the 100 m merge is gone (no two sites are within
+  100 m now). The one extra merge is Cardingy (APS-001, APS-002, APS-015), which the register
+  leaves for the station to confirm.
+- **Costs:** the Cost-sheet adds Shamrock Stn Pivots ($1.29M), Baker's Dam and Emu Dam ($100,375
+  each), and the lead's values for five uncosted sites (Hoile, the borrow pit north of the Anna
+  Plains homestead, Bidyadanga water treatment, and two outstations). APS-114 (Telstra regen) moves
+  from Active to Monitoring, at no cost (`role.overrides` in `load-data.R`). Costs on merged records move to the site they
+  went into. FDS-044's row is keyed on its register ID.
+- **Cultural audit colour:** Pause (Yellow) doubles the installation cost, and so the
+  maintenance (7 sites). Red sites would stay open, uncontrolled water, like natural points; there
+  are none. Other colours change nothing.
+- **Fences:** lengths and gates on the Fences tab match the fence-lengths sheet, and `load-data.R`
+  stops if they ever disagree. The only site inside a fence other than Shelamar's is SHAMG-001
+  (Shamrock Gardens), and it is Inactive.
+- **Result:** 240 units from 248 sites: 9 fences, 201 tanks (12 of them Monitoring) and 19
+  plumbing, with 228 candidates. Installation is $18.90M and 50-year maintenance $46.31M, against
+  $16.52M and $45.78M from 261 units before. The smoke run passes. `check-register.R` is retired,
+  pinned to the inputs it checked.
