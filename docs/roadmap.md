@@ -38,6 +38,11 @@ optimisation steps 1–6, with every decision, result table and check.
   - The null model's average front speed matches the observed one (27–28 km a year against 29.3),
     but it doesn't reproduce the year-to-year swings.
   - The public site still shows the September forecast until Phase 5.
+- **Phase 4 final runs and sensitivity batch done (2026-12-18).** The base design keeps 229 of
+  240 units (11 tanks dropped) for $83.82M over 50 years, against $86.41M for the full design,
+  with 0/1000 breaches. The provisional design above is superseded. Two cases (high drying,
+  low tank failure) drop the Shelamar and Shamrock Station fences, and high tank failure breaches
+  even with everything kept: both need the lead's read before the write-up. See "Phase 4: final runs".
 - **Phase 3 (input-data review) is done (2026-12-18).** The review produced a site workbook,
   which `load-data.R` now reads (an interim input until the warehouse research export exists). See
   "Detailed phase plans" for what was decided.
@@ -245,6 +250,7 @@ The phases are in dependency order: each uses only the outputs of earlier phases
    - Add Shamrock Stn Pivots. **Done 2026-12-18**: it is SHAMS-061, a $1.29M fence (19.5 km, 3
      gates, 7 erad-units) and a candidate like any other unit.
    - Final runs with the Phase 1 posteriors and the Phase 3 corrections, at 100 / 1,000 / 1,000.
+     **Done 2026-12-18**, with the sensitivity batch; see "Phase 4: final runs" below.
    - **Sensitivity analysis.** **Set agreed and built 2026-12-08** (the lead). Each case re-runs the
      whole optimisation with one assumption at a low or high value, on the base run's seeds:
 
@@ -514,3 +520,47 @@ and `build-tcz-units.R`:
   plumbing, with 228 candidates. Installation is $18.90M and 50-year maintenance $46.31M, against
   $16.52M and $45.78M from 261 units before. The smoke run passes. `check-register.R` is retired,
   pinned to the inputs it checked.
+
+### Phase 4: final runs (run 2026-12-18)
+
+Base run and the 10 sensitivity cases, at 100 / 1,000 / 1,000, on commit `89e298c` inputs (240
+units, 228 candidates). Outputs are in `out/optimisation/` and `out/optimisation/sensitivity/`
+(`summary.csv` compares every case with the base). Costs are 50-year and undiscounted; breaches
+are out of 1,000 evaluation runs.
+
+- **Full design:** 240 units, $86.41M ($18.90M installation, $46.31M maintenance, $21.20M
+  eradication), 0 breaches, CE 181.
+- **Base optimised design:** drops 11 tanks (U024 Wales, U028 Ooks, U029 James, U047 Fays, U077
+  Paudi, U103 Judith, U104 Friday, U129 Wotans tank, U130 Kalgoorlie, U163 Nadine, U165 Wotens
+  bore), keeps 229 units for $83.82M, 0 breaches, CE 187. Almost every unit is needed.
+
+| Case | Units kept | Optimised cost | Breaches | Removed not in base |
+|---|---|---|---|---|
+| Base | 229 | $83.82M | 0 | – |
+| Drying p 0.10 | 231 | $84.03M | 1 | 0 |
+| Drying p 0.50 | 218 | $48.68M | 5 | 12 (both big fences) |
+| Tank failure 0.5% | 217 | $47.79M | 2 | 13 (both big fences) |
+| Tank failure 5% | 240 | $87.21M | 30 | none removed |
+| Fence breach 2.5% | 218 | $80.34M | 7 | 13 |
+| Fence breach 10% | 225 | $84.31M | 2 | 6 |
+| Maintenance halved | 229 | $73.21M | 0 | 0 |
+| Maintenance doubled | 229 | $105.03M | 0 | 0 |
+| Lives −10 years | 229 | $107.19M | 0 | 0 |
+| Lives +10 years | 225 | $78.85M | 0 | 5 |
+
+- **Cost assumptions move the price, not the design:** maintenance halved or doubled and shorter
+  lives keep the base's 229 units exactly; longer lives drop 4 more tanks.
+- **Drying p 0.50 and tank failure 0.5% drop U001 (the Shelamar fence, 7 sites) and U002 (the
+  Shamrock Station perimeter fence).** Each carries about $9.2–9.5M of expected eradication cost,
+  so dropping them takes eradication from $21.2M to $2.7M; installation falls only about $4.5M.
+  The cost is more toad presence in the TCZ (py.tcz 130–187 against 29) and 2–5 breaches. Same
+  pattern as the provisional design's fence removals.
+- **Tank failure 5%:** the full design itself breaches in 30/1000 runs, so nothing can be dropped
+  (the greedy warns that confirmation still breaches with every unit restored). At that failure
+  rate the current design is not enough.
+- **Fence breach 2.5%** has the most breaches of any case that dropped units (7; upper 95% bound
+  1.4%); with more reliable fences the greedy drops 13 units the base keeps.
+- **Open for the lead:** whether the big-fence result needs its own check (e.g. evaluating the
+  base design with U001/U002 dropped), and whether a 5% tank failure rate is plausible enough to
+  plan for.
+
