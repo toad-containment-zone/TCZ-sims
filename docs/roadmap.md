@@ -38,13 +38,13 @@ optimisation steps 1–6, with every decision, result table and check.
   - The null model's average front speed matches the observed one (27–28 km a year against 29.3),
     but it doesn't reproduce the year-to-year swings.
   - The public site still shows the September forecast until Phase 5.
-- **Phase 4 final runs and sensitivity batch done (2026-12-18).** The base design keeps 229 of
-  240 units (11 tanks dropped) for $83.82M over 50 years, against $86.41M for the full design,
-  with 0/1000 breaches. The provisional design above is superseded. The greedy removed the
-  Shelamar and Shamrock Station fences first and restored them last, to clear the final 3 of 1,000
-  confirmation breaches; a 10,000-run check finds they buy no measurable breach-risk
-  reduction (0.12% with, 0.17% without), only lower toad presence inside the TCZ. High tank failure breaches
-  even with everything kept. See "Phase 4: final runs".
+- **Phase 4 final runs and sensitivity batch done (2026-12-20).** Confirmation rule (the lead,
+  2026-12-19): at most 5 breaches in 1,000 on each of two independent 1,000-run blocks. The base
+  design keeps 221 of 240 units for **$49.72M** over 50 years (4/1000 breaches in the
+  evaluation), against $86.41M for the full design. It drops the Shelamar and Shamrock Station
+  fences, which a 10,000-run check showed buy no measurable breach-risk reduction, only lower toad
+  presence inside the TCZ. Tank failure at 5% breaches even with every unit kept. See "Phase 4:
+  final runs".
 - **Phase 3 (input-data review) is done (2026-12-18).** The review produced a site workbook,
   which `load-data.R` now reads (an interim input until the warehouse research export exists). See
   "Detailed phase plans" for what was decided.
@@ -601,8 +601,63 @@ are out of 1,000 evaluation runs.
     perimeter fence) and U006 (Rocky yard tank). 226 units, **$50.14M** ($14.53M installation,
     $32.91M maintenance, $2.69M eradication) against $83.82M at 0 tolerance; 1/1000 breaches in
     the evaluation (95% upper bound 0.56%); TCZ point-years 130.6 against 28.6; CE 308 against
-    187. Of the $33.7M saved, $18.5M is eradication not spent at the two fences. The sensitivity
-    cases were run at 0 tolerance and haven't been rerun.
+    187. Of the $33.7M saved, $18.5M is eradication not spent at the two fences. 
+  - **Sensitivity rerun at 5 in 1,000 (2026-12-19).** Outputs in `out/optimisation/sensitivity/`;
+    the 0-tolerance set is in the archive. Breaches are in the 1,000-run evaluation.
+
+    | Case | Units kept | Cost | Breaches (upper 95%) | TCZ point-years | Big fences out | Cost, breaches at 0 tolerance |
+    |---|---|---|---|---|---|---|
+    | Base | 226 | $50.14M | 1 (0.56%) | 130.6 | both | $83.82M, 0 |
+    | Drying p 0.10 | 228 | $51.23M | 4 (1.02%) | 132.4 | both | $84.03M, 1 |
+    | Drying p 0.50 | 210 | $42.52M | **13** (2.21%) | 189.6 | both | $48.68M, 5 |
+    | Tank failure 0.5% | 209 | $44.27M | **11** (1.96%) | 331.5 | both | $47.79M, 2 |
+    | Tank failure 5% | 240 | $87.21M | 30 (4.26%) | 187.1 | none removed | $87.21M, 30 |
+    | Fence breach 2.5% | 207 | $57.77M | **16** (2.59%) | 142.5 | U001 only | $80.34M, 7 |
+    | Fence breach 10% | 213 | $43.81M | 5 (1.16%) | 186.0 | both | $84.31M, 2 |
+    | Maintenance halved | 226 | $42.06M | 1 (0.56%) | 130.6 | both | $73.21M, 0 |
+    | Maintenance doubled | 226 | $66.29M | 1 (0.56%) | 130.6 | both | $105.03M, 0 |
+    | Lives −10 years | 226 | $66.90M | 1 (0.56%) | 130.6 | both | $107.19M, 0 |
+    | Lives +10 years | 217 | $46.17M | 3 (0.87%) | 182.6 | both | $78.85M, 0 |
+
+    - The two big fences are out wherever anything can be dropped, except that low fence breach
+      keeps U002 (more reliable fences make the Shamrock Station fence worth its cost there).
+    - Cost cases still keep the base's units exactly (maintenance, shorter lives).
+    - **Three cases overshoot the tolerance in the evaluation** (13, 11 and 16 against 5), and
+      high fence breach sits on it. The greedy removes units until the confirmation block only
+      just passes, so the design it stops at is chosen partly for luck on those 1,000 runs
+      (winner's curse); fresh runs show the true risk, about 1–1.6% in those cases. At 0
+      tolerance the same bias gave 0 → 2–7. A tolerance lets the search go to the edge, so the gap
+      widens. Options for the lead: a tighter tolerance (e.g. 2 in 1,000), or a second
+      confirmation on a fresh seed block that must also pass.
+  - **Two confirmation blocks (the lead, 2026-12-19; run 2026-12-19–20).** The confirmation now
+    runs two 1,000-run blocks (seeds + 1e6 and + 1.5e6), and restores while either finds more
+    than 5 breaches, replaying the failing blocks' breaching runs (`conf.blocks` in
+    `greedy_backward()`, 2 in `tcz-optimise.R`). The one-block outputs are in
+    `out/archive/optimisation-tol5-1block-2026-12-19/`. Base and all 10 cases rerun (about 5 h).
+
+    | Case | Units kept | Cost | Breaches (upper 95%) | TCZ point-years | One block: cost, breaches |
+    |---|---|---|---|---|---|
+    | **Base** | **221** | **$49.72M** | **4 (1.02%)** | 131.9 | $50.14M, 1 |
+    | Drying p 0.10 | 227 | $51.17M | 4 (1.02%) | 132.5 | $51.23M, 4 |
+    | Drying p 0.50 | 212 | $43.30M | 7 (1.44%) | 186.6 | $42.52M, 13 |
+    | Tank failure 0.5% | 215 | $47.31M | 1 (0.56%) | 187.1 | $44.27M, 11 |
+    | Tank failure 5% | 240 | $87.21M | 30 (4.26%) | 187.1 | $87.21M, 30 |
+    | Fence breach 2.5% | 210 | $58.26M | **11** (1.96%) | 138.9 | $57.77M, 16 |
+    | Fence breach 10% | 214 | $43.87M | 5 (1.16%) | 186.0 | $43.81M, 5 |
+    | Maintenance halved | 221 | $41.71M | 4 (1.02%) | 131.9 | $42.06M, 1 |
+    | Maintenance doubled | 221 | $65.73M | 4 (1.02%) | 131.9 | $66.29M, 1 |
+    | Lives −10 years | 221 | $66.34M | 4 (1.02%) | 131.9 | $66.90M, 1 |
+    | Lives +10 years | 218 | $46.41M | 2 (0.72%) | 182.1 | $46.17M, 3 |
+
+    - **The base drops 19 units, not 14,** yet still evaluates at 4 in 1,000. With one block the
+      best-per-dollar rule restored five $60–120k tanks (U131, U133, U160, U166, U167) that each
+      fixed 1 run of that block's luck; with two blocks the units fixing many runs in both win,
+      and those five aren't needed. Both big fences stay out, and the Rocky yard tank (U006).
+    - **The overshoot is smaller but not gone:** low fence breach evaluates at 11 (it passed the
+      blocks at 4 + 5) and high drying at 7. 11 is unlikely at a true 0.5% (P ≈ 0.01); 7 isn't
+      (P ≈ 0.24). Every other case is at or under 5.
+    - Cost cases still keep the base's units exactly. Low fence breach is still the only case
+      that keeps the Shamrock Station fence.
   - **Tank failure 5% stays in the set as a warning case:** the TCZ will aim for much lower
     failure, but if failure gets that high the zone fails even with every unit kept.
 
