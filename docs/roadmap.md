@@ -40,8 +40,8 @@ optimisation steps 1–6, with every decision, result table and check.
   - The public site still shows the September forecast until Phase 5.
 - **Phase 4 final runs and sensitivity batch done (2026-12-20).** Confirmation rule (the lead,
   2026-12-19): at most 5 breaches in 1,000 on each of two independent 1,000-run blocks. The base
-  design keeps 221 of 240 units for **$49.72M** over 50 years (4/1000 breaches in the
-  evaluation), against $86.41M for the full design. It drops the Shelamar and Shamrock Station
+  design keeps 221 of 240 units for **$49.72M** over 50 years (0.39% breach risk, 95% CI
+  0.28–0.53%, on 10,000 runs), against $86.41M and 0.07% for the full design. It drops the Shelamar and Shamrock Station
   fences, which a 10,000-run check showed buy no measurable breach-risk reduction, only lower toad
   presence inside the TCZ. Tank failure at 5% breaches even with every unit kept. See "Phase 4:
   final runs".
@@ -658,6 +658,22 @@ are out of 1,000 evaluation runs.
       (P ≈ 0.24). Every other case is at or under 5.
     - Cost cases still keep the base's units exactly. Low fence breach is still the only case
       that keeps the Shamrock Station fence.
+  - **Final check, 10,000 runs (2026-12-20, `tcz-final-check.R`, seed block + 3e6, the same
+    block as the fence check, so the designs are directly comparable):**
+
+    | Design | Units | Cost | Breaches | Breach risk (95% CI) | TCZ point-years |
+    |---|---|---|---|---|---|
+    | Full | 240 | $86.41M | 7 | 0.07% (0.03–0.14%) | 28.6 |
+    | 0-tolerance base (fence check) | 229 | $83.83M | 12 | 0.12% (0.06–0.21%) | 28.8 |
+    | That base without the two fences | 227 | $51.29M | 17 | 0.17% (0.10–0.27%) | 131.0 |
+    | **Final base** | **221** | **$49.72M** | **39** | **0.39% (0.28–0.53%)** | 132.0 |
+
+    - The final base meets the 0.5% target on its point estimate; the upper bound just reaches
+      it. It costs $36.7M less than the full design for about 0.3 points more breach risk.
+    - Most of that risk comes from the six cheap units the tolerance let go (U006 Rocky yard and
+      five $60–120k tanks: U131, U133, U160, U166, U167), not the fences: $1.57M saved for +0.22
+      points, against $32.5M for +0.05 points for the two fences. If the risk budget is to be
+      tightened, those tanks are where it is cheapest to buy back.
   - **Tank failure 5% stays in the set as a warning case:** the TCZ will aim for much lower
     failure, but if failure gets that high the zone fails even with every unit kept.
 
