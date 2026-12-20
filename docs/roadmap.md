@@ -41,7 +41,7 @@ optimisation steps 1–6, with every decision, result table and check.
 - **Phase 5 paper drafted (2026-12-20).** Methods, results and a supplement in
   `ms/tcz-optimisation.qmd` and `ms/tcz-optimisation-supplement.qmd`, with figures from
   `ms-figures.R` and a cost-benefit curve from `tcz-cost-curve.R`. The Introduction and
-  Discussion are left for the authors; the site is re-exported; the summary report and merge remain.
+  Discussion are left for the authors; the site is re-exported and the summary report drafted; the merge remains.
 - **Phase 4 final runs and sensitivity batch done (2026-12-20).** Confirmation rule (the lead,
   2026-12-19): at most 5 breaches in 1,000 on each of two independent 1,000-run blocks. The base
   design keeps 221 of 240 units for **$49.72M** over 50 years (0.39% breach risk, 95% CI
@@ -297,8 +297,10 @@ The phases are in dependency order: each uses only the outputs of earlier phases
      forecast dataset details, the Phillips, Dempster et al. reference, and checking the Krause
      2021, Brown 2011 and Yu 1999 references. The Dunlop et al. (2025) supplement couldn't be
      fetched; align the notation with it once it is to hand.
-   - **Program summary report:** short and plain-language. What to build, what it costs, how
-     safe it is, and the main assumptions.
+   - **Program summary report:** **drafted 2026-12-20** (`ms/tcz-summary-report.qmd`, PDF and
+     Word; numbers read from `out/`). Five pages, plain language: what to build, what it costs,
+     how safe it is, the two large fences as a decision for the program, stations and
+     Traditional Owners, what it depends on, and what isn't costed. For the lead to review.
    - **Forecast site:** **regenerated on the branch 2026-12-08**, not live yet; it goes live when
      the branch merges into `main`.
      - `forecast.R` was rerun with blank Living Waters points never drying. First arrival is

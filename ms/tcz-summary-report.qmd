@@ -1,0 +1,161 @@
+---
+title: "Toad Containment Zone: what to build, what it costs, and how safe it is"
+subtitle: "Summary of the 2026 modelling. DRAFT for the program team."
+author: "Toad Containment Zone program"
+date: today
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=2.5cm
+    fontsize: 11pt
+    fig-pos: "H"
+  docx: default
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Plain-language summary of ms/tcz-optimisation.qmd. Every number is read from out/, as in the paper.
+# Render from the repo root: quarto render ms/tcz-summary-report.qmd
+out <- "../out"
+rd <- function(f) read.csv(file.path(out, f))
+summ <- rd("optimisation/summary.csv")
+full <- summ[summ$design == "full", ]; opt <- summ[summ$design == "optimised", ]
+nothing <- summ[summ$design == "do-nothing", ]
+fchk <- rd("optimisation/final-check/summary.csv")
+fopt <- fchk[fchk$design == "optimised base", ]; ffull <- fchk[fchk$design == "full", ]
+design <- rd("optimisation/design.csv")
+units <- rd("tcz-units.csv")
+sens <- rd("optimisation/sensitivity/summary.csv")
+arr <- rd("ms/arrival.csv")
+
+M <- function(x, d = 1) paste0("\\$", formatC(x / 1e6, format = "f", digits = d), " million")
+P <- function(x, d = 1) paste0(formatC(100 * x, format = "f", digits = d), "%")
+N <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+# "1 in X" from a probability, rounded to a friendly number
+one.in <- function(p) paste0("1 in ", N(signif(1 / p, 2)))
+
+m <- merge(design[, c("unit_id", "retained")], units[, c("unit_id", "role", "cost.type", "n_records")])
+kept <- m[m$retained, ]; gone <- m[!m$retained, ]
+n.fence.kept <- sum(kept$cost.type == "fence")
+n.tank.kept <- sum(kept$cost.type == "tank" & kept$role == "Active")
+n.maint.kept <- sum(kept$role == "Maintenance")
+n.mon <- sum(kept$role == "Monitoring")
+n.tank.gone <- sum(gone$cost.type == "tank")
+
+arr.median <- arr$year[which(cumsum(arr$runs) >= sum(arr$runs) / 2)[1]]
+arr.share <- function(y) sum(arr$runs[arr$year %in% y]) / sum(arr$runs)
+s <- function(case, col) sens[sens$case == case, col]
+saving <- full$cost - opt$cost
+```
+
+## Key points
+
+- **Toads are likely to reach the Toad Containment Zone (TCZ) in `r arr.median`.** In `r P(arr.share(c(arr.median, arr.median + 1)), 0)` of simulations they arrive in `r arr.median` or `r arr.median + 1`; the earliest was `r min(arr$year)`.
+- **We recommend building `r opt$units.retained` of the `r full$units.retained` audited works.** That keeps `r n.fence.kept` fenced areas and `r N(n.tank.kept)` tank-and-trough conversions, plus the pipeline and maintenance items, and leaves out two large perimeter fences (Shelamar and Shamrock Station) and `r n.tank.gone` tanks.
+- **It would cost about `r M(opt$cost)` over 50 years**: `r M(opt$capital)` to build, then `r M(opt$maintenance)` in maintenance and replacements and `r M(opt$erad.cost)` in toad eradication. Building everything would cost `r M(full$cost)`, so the recommended design saves `r M(saving)` (`r P(saving / full$cost, 0)`).
+- **It holds the line.** The chance that toads get through the zone within 50 years is about `r P(fopt$p.breach)` (`r one.in(fopt$p.breach)`), under the program's target of 0.5%.
+- **It depends on tanks staying reliable.** The design assumes a tank lets toads survive a dry season only 1 year in 100. If tanks failed 5 years in 100, no design, not even building everything, would hold the zone.
+
+## Why a containment zone
+
+Cane toads are spreading west through the Kimberley towards the Pilbara. Between the two lies a narrow, dry strip of country where, in the dry season, toads can survive only at permanent water, and most of that water is artificial: bores, tanks, troughs and dams. If that water is made toad-proof, toads that arrive in the wet season die when it dries out, and the invasion stops. The TCZ is that strip.
+
+The question this work answers is which artificial waterpoints need to be made toad-proof to stop toads getting through, and how to do it for the least money.
+
+## How the work was done
+
+**The waterpoints.** In May–June 2026 every artificial water source in the TCZ was audited with each station manager, and the audit was repeated with Karajarri and Nyangumarta representatives on their country. Each site was given a costed list of works: converting it to a toad-proof tank and trough, or fencing it. The audit and a review with the project team in December 2026 gave `r N(sum(units$n_records))` sites, grouped into `r full$units.retained` separate works (a fence and the sites inside it count as one). Natural springs and soaks were located from Traditional Owner knowledge and the *Living Water* report, and Traditional Owners said which of them always hold water and which sometimes dry.
+
+**The model.** We used a computer model of how toads move from waterpoint to waterpoint each wet season, built on earlier work on this invasion and tuned so that it reproduces how fast toads actually spread across the Kimberley from 2009 to 2023. The model includes real rainfall from the last 25 years, wetter years when toads travel further, natural water that can dry out, tanks that occasionally fail, and fences that toads can occasionally get through. When toads get inside a fence, a crew is sent to remove them.
+
+**A tough test.** To design the zone, every simulation starts with toads already along the whole northern edge of the zone and runs for 50 years. A design passes only if toads reach waterpoints south of the zone in fewer than 5 of every 1,000 simulations.
+
+**Finding the cheapest design.** Starting from every audited work in place, a computer search tried leaving out each work in turn, most expensive first, and left it out if the zone still held. It then re-checked the whole design on two fresh sets of 1,000 simulations and put back the works that gave the most protection per dollar until it passed both.
+
+## When toads will arrive
+
+```{r}
+#| label: fig-arrival
+#| fig-cap: "Year in which toads first reach a waterpoint inside the TCZ if nothing is done, from 1,000 simulations starting from where the invasion front was in 2026."
+#| out-width: "70%"
+knitr::include_graphics("../out/ms/fig-arrival.png")
+```
+
+If nothing is done, toads first reach a waterpoint inside the zone in `r arr.median` in half of the simulations, and in `r arr.median` or `r arr.median + 1` in `r P(arr.share(c(arr.median, arr.median + 1)), 0)` of them (@fig-arrival). That leaves about five dry seasons to finish the works.
+
+## What to build
+
+```{r}
+#| label: fig-map
+#| fig-cap: "All works if everything is built (left) and the recommended design (right). Bigger symbols cost more over 50 years. Green symbols are works left out of the recommended design: the two large perimeter fences and a group of tanks, mostly in the south-west."
+#| out-width: "100%"
+knitr::include_graphics("../out/ms/fig-design-map.png")
+```
+
+The recommended design (@fig-map) keeps:
+
+- `r n.fence.kept` fenced areas;
+- `r N(n.tank.kept)` tank-and-trough conversions;
+- `r n.maint.kept` maintenance items (pipeline valves and breathers, and existing tanks that need upkeep);
+- `r n.mon` sites that need only monitoring, at no cost.
+
+It leaves out the Shelamar and Shamrock Station perimeter fences and `r n.tank.gone` tank conversions. The sites left out would stay as open water.
+
+## What it costs
+
+```{r}
+#| label: tbl-cost
+#| tbl-cap: "Cost over 50 years, in today's dollars with no discounting. Direct works costs only: no overheads, contingency or price escalation."
+tab <- data.frame(
+  ` ` = c("Works kept", "Building the works", "Maintenance and replacements", "Toad eradication inside fences", "Total over 50 years", "Chance toads get through in 50 years"),
+  `Build everything` = c(full$units.retained, M(full$capital), M(full$maintenance), M(full$erad.cost), M(full$cost), P(ffull$p.breach, 2)),
+  `Recommended design` = c(opt$units.retained, M(opt$capital), M(opt$maintenance), M(opt$erad.cost), M(opt$cost), P(fopt$p.breach, 2)),
+  check.names = FALSE)
+knitr::kable(tab, align = "lrr")
+```
+
+Most of the money is not in building the works but in keeping them working for 50 years (@tbl-cost). Building the recommended design costs `r M(opt$capital)`; maintenance and replacing tanks and fences as they wear out add `r M(opt$maintenance)`, about `r M(opt$maintenance / 50, 2)` a year on average. Eradication covers crews sent to clear toads from inside fenced areas when the September audit finds them.
+
+## How safe it is
+
+The recommended design was checked on 10,000 fresh simulations. Toads got through in `r N(fopt$breaches)` of them, a chance of `r P(fopt$p.breach, 2)`, or about `r one.in(fopt$p.breach)` over 50 years (with 95% confidence, between `r P(fopt$p.lower95, 2)` and `r P(fopt$p.upper95, 2)`). Building everything brings that down to `r P(ffull$p.breach, 2)` (about `r one.in(ffull$p.breach)`), for `r M(saving)` more.
+
+Remember that every simulation starts with toads all along the zone's northern edge, so these are chances under a deliberately tough test.
+
+## Leaving out the two large fences
+
+The Shelamar and Shamrock Station perimeter fences are the two most expensive works: about `r M(design$rank.cost[design$unit_id == "U001"])` and `r M(design$rank.cost[design$unit_id == "U002"])` each over 50 years. More than half of that is the cost of eradication: these fences enclose large areas that toads would reach often, and every time they get in, a crew has to clear them out.
+
+We checked these fences specifically on 10,000 simulations. Keeping them made no measurable difference to the chance of toads getting through the zone. What they do change is how often toads live inside the zone: with every work built, toads occupy waterpoints inside the zone for about `r N(full$py.tcz)` waterpoint-years over 50 years; with the recommended design it is about `r N(opt$py.tcz)`, and almost all of that increase comes from leaving those two areas unfenced. That is still tiny next to the `r N(nothing$py.tcz)` waterpoint-years if nothing is done, but it means toads would be present at times on those two stations.
+
+Whether that is acceptable is a judgement for the program, the stations and Traditional Owners, not one the model can make. If keeping toads off those stations matters in its own right, the fences can be kept, at the cost shown.
+
+## What the result depends on
+
+We re-ran the whole search with each main assumption changed:
+
+- **Tank reliability matters most.** The design assumes a tank fails to kill toads 1 year in 100, because tanks are checked at least fortnightly and audited every September. If tanks failed 5 years in 100, toads would get through in `r P(s("tank.fail-high", "breaches") / s("tank.fail-high", "runs"))` of simulations even with everything built. Keeping tanks well maintained and checked is the condition for the zone to work.
+- **Maintenance costs and asset lives** change the price but not what to build: halving or doubling maintenance gives `r M(s("maint-low", "cost"))` to `r M(s("maint-high", "cost"))`, and assets wearing out 10 years sooner gives `r M(s("lives-short", "cost"))`.
+- **How often springs dry out and how leaky fences are** change which tanks are left out (up to `r max(sens$not.in.base)` differ from the recommended design), and in all but one of the cases where anything could be left out, the two large fences were.
+
+## What is not included
+
+- Costs are direct works costs only: no program overheads, contingency, price escalation, or the cost of monitoring and audits.
+- Eradication is costed only inside fences. If toads settle at open water that has been left alone, the model lets them stay, at no cost.
+- The design assumes the works are finished before toads arrive.
+- Sites flagged for a pause at the cultural audit have their cost doubled. No site was marked to be left untouched; if any is, the design would need re-checking.
+- The site list is the December 2026 review. Changes to sites or costs would mean re-running the search, which takes a few hours.
+
+## Next steps
+
+- Decide, with the stations and Traditional Owners, whether to keep the Shelamar and Shamrock Station perimeter fences.
+- Plan the works so they are finished before `r arr.median`.
+- Set up tank checking and the September audit so tank failures stay rare.
+- Re-run the forecast each year as new survey data on the invasion front come in. The public forecast is at forecast.toadfree.zone.
+
+The full methods and results are in the accompanying scientific paper and its supplement.
