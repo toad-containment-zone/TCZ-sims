@@ -41,7 +41,7 @@ optimisation steps 1–6, with every decision, result table and check.
 - **Phase 5 paper drafted (2026-12-20).** Methods, results and a supplement in
   `ms/tcz-optimisation.qmd` and `ms/tcz-optimisation-supplement.qmd`, with figures from
   `ms-figures.R` and a cost-benefit curve from `tcz-cost-curve.R`. The Introduction and
-  Discussion are left for the authors; the site export, summary report and merge remain.
+  Discussion are left for the authors; the site is re-exported; the summary report and merge remain.
 - **Phase 4 final runs and sensitivity batch done (2026-12-20).** Confirmation rule (the lead,
   2026-12-19): at most 5 breaches in 1,000 on each of two independent 1,000-run blocks. The base
   design keeps 221 of 240 units for **$49.72M** over 50 years (0.39% breach risk, 95% CI
@@ -309,8 +309,8 @@ The phases are in dependency order: each uses only the outputs of earlier phases
        radio-tracked toads, and the Kimberley refit with the observed front speed.
      - Run `prep_app_data.R` standalone as `start_year <- 2026; source("shiny/prep_app_data.R")`.
        It needs `start_year` from a `forecast.R` session.
-     - The site data predate the 2026-12-20 forecast rerun; re-export before merging so the site
-       matches the paper.
+     - **Re-exported 2026-12-20** from the 20 Dec forecast rerun (the one in the paper): 1,463
+       points on the public map (62 inside the TCZ dropped), 1,000 runs, years 2026–2033.
    - **Merge:** a PR from `tcz-optimisation` into `main`.
 
 ## Open questions
