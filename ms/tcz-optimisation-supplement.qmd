@@ -1,0 +1,174 @@
+---
+title: "Supplementary Material: Designing a waterless barrier to contain the cane toad invasion"
+author: "Ben L. Phillips [and co-authors to be confirmed]"
+date: today
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=2.5cm
+    fontsize: 11pt
+    number-sections: false
+    fig-pos: "H"
+    include-in-header:
+      text: |
+        \renewcommand{\thetable}{S\arabic{table}}
+        \renewcommand{\thefigure}{S\arabic{figure}}
+  docx: default
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+out <- "../out"
+rd <- function(f) read.csv(file.path(out, f))
+units <- rd("tcz-units.csv")
+design <- rd("optimisation/design.csv")
+summ <- rd("optimisation/summary.csv")
+sens <- rd("optimisation/sensitivity/summary.csv")
+tol0 <- rd("archive/optimisation-tol0-2026-12-18/sensitivity/summary.csv")
+one <- rd("archive/optimisation-tol5-1block-2026-12-19/sensitivity/summary.csv")
+fence.chk <- rd("archive/optimisation-tol0-2026-12-18/fence-check/summary.csv")
+fence.pair <- rd("archive/optimisation-tol0-2026-12-18/fence-check/paired.csv")
+fchk <- rd("optimisation/final-check/summary.csv")
+M <- function(x, d = 2) paste0("$", formatC(x / 1e6, format = "f", digits = d), "M")
+P <- function(x, d = 2) paste0(formatC(100 * x, format = "f", digits = d), "%")
+N <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+full <- summ[summ$design == "full", ]; opt <- summ[summ$design == "optimised", ]
+case.lab <- c(base = "Base", "p.avg-low" = "Drying p0 = 0.10", "p.avg-high" = "Drying p0 = 0.50",
+              "tank.fail-low" = "Tank failure 0.5%", "tank.fail-high" = "Tank failure 5%",
+              "fence.breach-low" = "Fence breach 2.5%", "fence.breach-high" = "Fence breach 10%",
+              "maint-low" = "Maintenance halved", "maint-high" = "Maintenance doubled",
+              "lives-short" = "Asset lives -10 years", "lives-long" = "Asset lives +10 years")
+```
+
+## S1. Site data and modelling decisions
+
+**Source.** The TCZ sites come from a single workbook prepared after the 2026 audit and a review of its records with the project team (18 December 2026). It holds one row per audit record, with each current site's role, cultural audit colour and fence membership, and a table of fences. Costs come from the project's activity-steps costing (16 December 2026), keyed on each site's audit record. The workbook is an interim input: the analysis will read the project's data warehouse once that holds the register.
+
+**Decisions** (project lead, 18 December 2026):
+
+- **Roles.** Each current site has one role. *Inactive* sites (no water, or not managed; 24 sites) are left out of the model entirely, the forecast included. *Monitoring* sites are controlled like a tank, with the same failure rate, but at no cost, and are never removed. *Maintenance* sites are costed and can be removed. *Active* sites carry the audited works.
+- **Plumbing.** `r sum(units$cost.type == "plumbing")` Maintenance sites are pipeline items (valves, pressure-reducing valves, breathers, mainlines). They form a cost type of their own, *plumbing*: \$1,000 installation value, 20% of it a year in upkeep and a 20-year life. They fail like tanks.
+- **Control.** A site that is a fence, or lies inside one, is part of that fence's unit; every other site is a toad-proof tank and trough, dams included. No site is decommissioned.
+- **Units.** The register's sites are final, so no distance-based merging was applied (no two current sites are within 100 m). One group the register keeps apart pending the station's confirmation (three Cardingy sites) was merged.
+- **Costs.** Costs are summed per site; a cost recorded on a record merged into another site moves to that site. The costing adds the Shamrock Station pivots fence, two dams and the project lead's values for five previously uncosted sites. One site was moved from Active to Monitoring after the review (a telecommunications site with no works).
+- **Cultural audit.** Sites marked *Pause (Yellow)* at the cultural audit have their installation cost doubled, and so their upkeep (`r sum(units$mult > 1)` units). Sites marked *Red* would be left as open, uncontrolled water, like natural water; there are none. Other colours change nothing.
+- **Fences.** Fence lengths and gates in the costing and in the site workbook agree, and the analysis stops if they ever disagree.
+
+```{r}
+#| label: tbl-units
+#| tbl-cap: "Intervention units by role and cost type, with their installation cost and 50-year maintenance (undiscounted)."
+u <- units # tcz-units.csv carries candidate (rank.cost > 0)
+tab <- aggregate(cbind(n = 1, sites = n_records, cost, maint.cost) ~ role + cost.type, data = u, FUN = sum)
+tab$cand <- aggregate(candidate ~ role + cost.type, data = u, FUN = sum)$candidate
+tab <- tab[order(match(tab$role, c("Active", "Maintenance", "Monitoring")), tab$cost.type), ]
+tab <- rbind(tab, data.frame(role = "Total", cost.type = "", n = sum(tab$n), sites = sum(tab$sites),
+                             cost = sum(tab$cost), maint.cost = sum(tab$maint.cost), cand = sum(tab$cand)))
+knitr::kable(data.frame(Role = tab$role, `Cost type` = tab$cost.type, Units = tab$n, Sites = tab$sites,
+                        Candidates = tab$cand, Installation = M(tab$cost), `50-year maintenance` = M(tab$maint.cost),
+                        check.names = FALSE), align = "llrrrrr")
+```
+
+## S2. Cost model
+
+```{r}
+#| label: tbl-rates
+#| tbl-cap: "Maintenance rates and asset lives by cost type (Equation 7 of the main text). Replacements are those falling within the 50-year horizon."
+rates <- data.frame(`Cost type` = c("Tank and trough", "Fence", "Plumbing"),
+                    `Annual maintenance (% of installation value)` = c(2, 3, 20),
+                    `Asset life (years)` = c(30, 20, 20),
+                    `Replacements in 50 years` = c(1, 2, 2),
+                    `Value of uncosted units` = c("median tank cost ($60,225)", "–", "$1,000"),
+                    check.names = FALSE)
+knitr::kable(rates, align = "lrrrl")
+```
+
+**Eradication.** Each fence's eradication units (the two-person crews, each with a quad bike and vehicle, needed to cover its fenced area in a night) range from 0.5 to 8, depending on the area and the number of pivots enclosed. A response costs \$1,800 per crew-night for 15 nights, or \$27,000 per crew. Fifteen nights is the fewest that gives a 99% chance of leaving at most one toad from an initial population of 660 at a nightly capture probability of 0.45, which also sets the probability that a response fails (0.0033; main text). In the full design the fences averaged `r N(full$erad.events, 1)` responses per 50-year run, costing `r M(full$erad.cost)`, `r P(full$erad.cost / full$cost, 0)` of the full design's cost. Eradication is costed only at fences: a removed fence, or any other open water that toads occupy, costs nothing in the model. This favours designs that remove fences, and is the main caveat on the result that the two largest fences can go (S4).
+
+## S3. Random number streams
+
+All runs of all designs used common random numbers: run $k$ of a block used the same seed in every design. The blocks were kept apart so that the design chosen on one block is tested on another.
+
+```{r}
+#| label: tbl-seeds
+#| tbl-cap: "Seed blocks. Run k of a block uses seed s + offset + k, with s = 20261126."
+knitr::kable(data.frame(Use = c("Screen (100 runs per candidate)", "Confirmation block 1 (1,000 runs)",
+                                "Confirmation block 2 (1,000 runs)", "Evaluation and cost curve (1,000 runs)",
+                                "Precise checks (10,000 runs)"),
+                        Offset = c("0", "1,000,000", "1,500,000", "2,000,000", "3,000,000")), align = "lr")
+```
+
+## S4. Choosing the breach-risk rule
+
+The optimiser's rule for when a design is safe enough went through three versions, each run in full; this section records why.
+
+**Zero breaches in 1,000.** The first version required the confirmation to find no breach in 1,000 runs, bounding the breach probability at about 0.3%. Under it the base design kept `r 240 - tol0$units.removed[tol0$case == "base"]` units for `r M(tol0$cost[tol0$case == "base"])`. The search had removed the two largest fences first, at no breach in 100 runs each, and the confirmation restored them last, to clear the final 3 breaching runs of 1,000. To see what the fences bought, we evaluated that design with and without both fences on 10,000 paired runs (@tbl-fences). Breach probability was `r P(fence.chk$p.breach[1])` with the fences and `r P(fence.chk$p.breach[2])` without; `r fence.pair$breach.only.without.fences` runs breached only without them and `r fence.pair$breach.only.with.fences` only with them (sign test $p$ = `r formatC(fence.pair$sign.test.p, digits = 2, format = "f")`), so the difference is indistinguishable from zero. The fences cost `r M(fence.chk$cost[1] - fence.chk$cost[2])` over 50 years. Three noisy runs in 1,000 were deciding a choice of that size.
+
+```{r}
+#| label: tbl-fences
+#| tbl-cap: "The zero-tolerance base design with and without the two largest fences, on 10,000 paired runs."
+knitr::kable(data.frame(Design = c("With both fences", "Without them"), Units = fence.chk$units.retained,
+                        Cost = M(fence.chk$cost), `Eradication cost` = M(fence.chk$erad.cost),
+                        Breaches = fence.chk$breaches,
+                        `Breach probability (95% CI)` = sprintf("%s (%s–%s)", P(fence.chk$p.breach), P(fence.chk$p.lower95), P(fence.chk$p.upper95)),
+                        `Point-years in TCZ` = N(fence.chk$py.tcz, 1), check.names = FALSE), align = "lrrrrrr")
+```
+
+**Five breaches in 1,000.** The project lead then set a tolerance: the confirmation stops restoring once it finds at most 5 breaches in 1,000 (0.5%; 95% upper bound about 1.2%). The base design then dropped both fences. But in three sensitivity cases the evaluation, on fresh runs, found 11–16 breaches in 1,000 (@tbl-rules). The search removes units until the confirmation block only just passes, so the design it stops at is chosen partly for its luck on that block (a winner's curse). The zero-tolerance rule had the same bias, at a smaller scale: zero in the confirmation became 2–7 in the evaluation. A tolerance lets the search run to the edge, which widens the gap.
+
+**Two confirmation blocks.** The final rule confirms on two independent blocks of 1,000 runs, both of which must find at most 5 breaches. This kept the 0.5% target and reduced the overshoot: the base design evaluated at 4 in 1,000, and on 10,000 further runs at `r P(fchk$p.breach[1])` (95% CI `r P(fchk$p.lower95[1])`–`r P(fchk$p.upper95[1])`). With one block, the best-per-dollar restoration had put back five cheap tanks that each fixed one breaching run of that block's luck; with two, units fixing many runs in both blocks were preferred, and those tanks were not needed, so the final design keeps fewer units than the one-block design. The overshoot is reduced, not removed: one sensitivity case (fence breach 2.5%) still evaluated at 11 in 1,000, which is unlikely at a true 0.5% ($p \approx 0.01$).
+
+```{r}
+#| label: tbl-rules
+#| tbl-cap: "Optimised designs under the three rules: units removed, 50-year cost and breaches in the 1,000-run evaluation."
+k <- sens$case
+f <- function(d, col) d[[col]][match(k, d$case)]
+knitr::kable(data.frame(Case = case.lab[k],
+  `0 in 1,000` = sprintf("%d, %s, %d", f(tol0, "units.removed"), M(f(tol0, "cost"), 1), f(tol0, "breaches")),
+  `5 in 1,000, one block` = sprintf("%d, %s, %d", f(one, "units.removed"), M(f(one, "cost"), 1), f(one, "breaches")),
+  `5 in 1,000, two blocks` = sprintf("%d, %s, %d", sens$units.removed, M(sens$cost, 1), sens$breaches),
+  check.names = FALSE, row.names = NULL), align = "lrrr")
+```
+
+## S5. Sensitivity analysis
+
+Each case reran the whole optimisation (screen, two-block confirmation and evaluation) with one assumption changed, on the base run's random number streams, so differences between cases come from the assumption. Not varied, by the project lead's choice: $\hat C$, eradication failure, eradication cost and installation costs.
+
+```{r}
+#| label: tbl-sens
+#| tbl-cap: "Sensitivity of the optimised design. Units removed not in the base design and base units kept show how far the design moves. Breaches are in the 1,000-run evaluation, with the 95% upper bound on the breach probability."
+knitr::kable(data.frame(Case = case.lab[sens$case],
+                        `Removed` = sens$units.removed, `Not in base` = sens$not.in.base,
+                        `Base removals kept` = sens$kept.vs.base,
+                        Eradication = M(sens$erad.cost), Total = M(sens$cost),
+                        Breaches = sprintf("%d (%s)", sens$breaches, P(sens$p.breach.upper95, 1)),
+                        CE = N(sens$ce.per.million), check.names = FALSE, row.names = NULL), align = "lrrrrrrr")
+```
+
+- **Cost assumptions** (maintenance, shorter lives) change the design's cost but not its units; longer lives let the search drop a few more tanks.
+- **The two largest fences** are removed in every case in which anything can be removed, except fence breach 2.5%, where more reliable fences make the Shamrock Station fence worth its cost.
+- **Tank failure 5%:** the full design itself breaches in 30 of 1,000 runs, so no design meets the constraint and nothing is removed. Tank reliability is the condition for containment.
+- **Drying and tank failure** at their favourable values let the search remove more tanks, with breaches near or above the tolerance (S4).
+
+![Sensitivity of the optimised design. (a) 50-year cost of the optimised design in each case; the dashed line is the base design. (b) Breach probability in the 1,000-run evaluation, with its 95% upper bound; the dashed line is the 0.5% tolerance. In the tank failure 5% case no design meets the constraint.](../out/ms/figS-sensitivity.png){#fig-sens width=100%}
+
+![Units removed in each sensitivity case (columns ordered by how many cases remove them). U001 and U002 are the Shelamar and Shamrock Station fences. The tank failure 5% case removes nothing and is not shown.](../out/ms/figS-removed-units.png){#fig-removed width=100%}
+
+## S6. Units removed in the optimised design
+
+```{r}
+#| label: tbl-removed
+#| tbl-cap: "Units removed in the optimised design, with their whole-life cost (installation, 50-year maintenance and expected eradication)."
+r <- design[!design$retained, ]
+r <- merge(r, units[, c("unit_id", "sites")], by = "unit_id")
+r <- r[order(-r$rank.cost), ]
+knitr::kable(data.frame(Unit = r$unit_id, Control = r$control.type,
+                        Sites = ifelse(nchar(r$sites) > 12, "SHEL-001 to -009 (7)", r$sites),
+                        Name = ifelse(r$unit_id == "U001", "Shelamar perimeter fence", substr(r$names, 1, 40)), `Whole-life cost` = M(r$rank.cost, 3),
+                        check.names = FALSE, row.names = NULL), align = "lllll")
+```
+

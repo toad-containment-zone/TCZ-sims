@@ -241,11 +241,13 @@ time.to.tcz.fig <-ggplot() +
   geom_sf(data = tcz.boundary, fill = NA, color = "red") +
   geom_sf(data = inv.front, aes(group = factor(year)), color = "red", lty = 2) +
   geom_sf(data = all.points, aes(color = factor(colonised))) +
-  scale_color_manual(values = c("0" = "#132B43", "1" = "#56B1F7")) +
+  scale_color_manual(name = NULL, values = c("0" = "#132B43", "1" = "#56B1F7"),
+                     labels = c("0" = "Not yet colonised", "1" = "Colonised at the start")) +
   geom_sf(data = fp, color = "red") +
   coord_sf(xlim = c(bbox["xmin"], bbox["xmax"]),
-           ylim = c(bbox["ymin"], bbox["ymax"]))
-ggsave(filename = "out/time-to-tcz.png", plot = time.to.tcz.fig)
+           ylim = c(bbox["ymin"], bbox["ymax"])) +
+  theme_minimal(base_size = 9) + theme(legend.position = "bottom")
+ggsave(filename = "out/time-to-tcz.png", plot = time.to.tcz.fig, width = 6, height = 6.5, dpi = 300)
 
 bbox <- st_bbox(tcz.boundary)
 tcz.waterpoints.fig <- ggplot() +

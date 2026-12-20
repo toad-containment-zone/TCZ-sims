@@ -1,0 +1,280 @@
+---
+title: "Designing a waterless barrier to contain the cane toad invasion: cost-effective optimisation of the Toad Containment Zone"
+author: "Ben L. Phillips [and co-authors to be confirmed]"
+date: today
+format:
+  pdf:
+    documentclass: article
+    geometry: margin=2.5cm
+    fontsize: 11pt
+    number-sections: true
+    fig-pos: "H"
+    keep-tex: false
+  docx:
+    number-sections: true
+bibliography: references.bib
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+# Every number in the text is read from the simulation outputs (out/), so the text follows the runs.
+# Render from the repo root: quarto render ms/tcz-optimisation.qmd (paths are relative to ms/).
+out <- "../out"
+rd <- function(f) read.csv(file.path(out, f))
+summ <- rd("optimisation/summary.csv")
+full <- summ[summ$design == "full", ]; opt <- summ[summ$design == "optimised", ]
+nothing <- summ[summ$design == "do-nothing", ]
+fchk <- rd("optimisation/final-check/summary.csv")
+fopt <- fchk[fchk$design == "optimised base", ]; ffull <- fchk[fchk$design == "full", ]
+fence.chk <- rd("archive/optimisation-tol0-2026-12-18/fence-check/summary.csv")
+design <- rd("optimisation/design.csv")
+glog <- rd("optimisation/greedy-log.csv")
+rest <- rd("optimisation/restorations.csv")
+units <- rd("tcz-units.csv")
+sens <- rd("optimisation/sensitivity/summary.csv")
+cc.file <- file.path(out, "optimisation/cost-curve/cost-curve.csv")
+cc <- if (file.exists(cc.file)) read.csv(cc.file) else NULL
+arr.file <- file.path(out, "ms/arrival.csv")
+arr <- if (file.exists(arr.file)) read.csv(arr.file) else NULL
+
+M <- function(x, d = 2) paste0("\\$", formatC(x / 1e6, format = "f", digits = d), "M")
+P <- function(x, d = 2) paste0(formatC(100 * x, format = "f", digits = d), "%")
+N <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+removed <- design[!design$retained, ]
+n.cand <- sum(design$candidate)
+fences <- units[units$control.type == "fence", ]
+```
+
+## Abstract {.unnumbered}
+
+[Draft, to be revised with the Introduction and Discussion.] Cane toads (*Rhinella marina*) are spreading west through the Kimberley towards the Pilbara region of Western Australia. Between the two lies a narrow arid corridor where, in the dry season, toads depend on permanent water, much of it artificial. The Toad Containment Zone (TCZ) aims to halt the invasion there by making artificial water inaccessible to toads. We forecast the toads' arrival at the TCZ with a point-process spread model recalibrated to the Kimberley invasion, then used the same model to design the TCZ at least cost. Every artificial waterpoint in the zone was audited with pastoralists and Traditional Owners and costed for conversion to a toad-proof tank and trough or for fencing. A backward greedy search removed interventions while the zone kept its breach probability below 0.5% over 50 years. Toads are forecast to first reach the TCZ in `r if (!is.null(arr)) arr$year[which(cumsum(arr$runs) >= sum(arr$runs) / 2)[1]] else "[forecast pending]"` (median). Implementing every audited intervention would cost `r M(full$cost)` over 50 years, undiscounted. The optimised design keeps `r opt$units.retained` of `r full$units.retained` interventions for `r M(opt$cost)`, with a breach probability of `r P(fopt$p.breach)` (95% CI `r P(fopt$p.lower95)`–`r P(fopt$p.upper95)`). It drops the two largest fenced areas, whose cost is dominated by eradication responses and which bought no measurable reduction in breach risk. The design was robust to most assumptions, but fails if tanks fail as often as 5% a year.
+
+## Introduction
+
+[To be drafted by the authors.]
+
+## Methods
+
+### Overview
+
+We used a stochastic point-process model of toad spread across waterpoints [@tingley2013; @southwell2017; @dunlop2025] for two questions. First, when will toads reach the TCZ if nothing is done? Second, which set of interventions inside the TCZ halts the invasion at least cost? For both, the model was recalibrated to the observed invasion of the Kimberley with the model structure used for the TCZ, so that the calibration transfers. For the second question we added a within-year control step to the model, in which controlled waterpoints and drying natural waterpoints can lose their toads in the dry season, costed every intervention over 50 years, and searched for the least-cost design that meets a breach-risk constraint. Decisions on the input data and the full sensitivity analysis are in the Supplementary Material.
+
+### Spread model
+
+The model follows @tingley2013. Toads spread in discrete annual generations across a landscape of $N$ permanent waterpoints. Each colonised waterpoint $i$ emits $C_i$ potential colonists, a per-generation draw from a Poisson distribution with mean $\hat C$, and the density $D$ of potential colonists at waterpoint $j$ is
+
+$$
+D_j = \sum_{i=1}^{n} C_i K_i(d_{ij}),
+$$ {#eq-density}
+
+where $n$ is the number of colonised waterpoints, $d_{ij}$ the distance between waterpoints $i$ and $j$, and $K_i$ the dispersal kernel around waterpoint $i$. Toads detect water from a distance $r$, so the proportion of all colonists $C = \sum_i C_i$ that fall within detection distance of waterpoint $j$ is approximately
+
+$$
+p_j \approx \frac{\pi r_j^2 D_j}{C}.
+$$ {#eq-pj}
+
+The realised numbers of colonists arriving at each waterpoint, $c_1, \ldots, c_N$, are a draw of size $C$ from a multinomial distribution with $N + 1$ categories and probabilities $\{p_1, \ldots, p_N, 1 - \sum_j p_j\}$, the last category being colonists that find no water. A waterpoint is colonised when $c_j \geq 2$ and emits colonists from the following generation. We fixed $r = 300$ m, close to the distance from which toads detect water; $r_j = r$ except at fenced areas (below).
+
+The kernel is the radially symmetric two-dimensional $t$-distribution of @tingley2013, truncated at distance $\hat d_n$. Its density at displacement $z$ after $n$ days of movement is
+
+$$
+K_n(z) = \frac{1}{A_n}\,\frac{u_n^{v_n} v_n}{2\pi}\sqrt{v_n^{v_n}\left(u_n^2 v_n + z^2\right)^{-(2+v_n)}}, \qquad z \leq \hat d_n,
+$$ {#eq-kernel}
+
+and zero beyond $\hat d_n$, where $u_n$ and $v_n$ are shape and scale parameters and $A_n$ renormalises the truncated density. We fitted $u_n$ and $v_n$ by maximum likelihood to simulated displacements from the paths of radio-tracked toads at the invasion front east of Darwin in the wet seasons (January–March) of 2005–2010 [@brown2011]. For each of the 67 toads with at least five recorded turning angles, daily movement distances and turning angles were resampled 10,000 times over $n$ days, for every $n$ from 1 to 365, and $\hat d_n$ was set to 1.1 times the maximum simulated displacement.
+
+The number of days of movement $n_i$ at a waterpoint depends on its rainy days (rainfall of at least 1 mm). We used SILO gridded daily rainfall [0.05° cells; @jeffrey2001] over the 25 seasons 2001–02 to 2025–26 (July–June), and counted rainy days in the November–May movable season. Following @tingley2013, a rainy day allows movement on that day and the following days, here a window of $w = 4$ days. We replaced their equation for $n_i$ with a union of probabilities over a season of $S = 212$ days, so that $n_i$ rises at about $w$ days per rainy day and saturates at the season length:
+
+$$
+n_i = S\left[1 - \prod_{k=0}^{x_i - 1}\max\left(0,\; 1 - \frac{w}{S - k}\right)\right],
+$$ {#eq-ndays}
+
+where $x_i$ is the number of rainy days. In ordinary years $x_i$ is the waterpoint's mean over the reference seasons; in extreme wet years (below) it is the maximum.
+
+Because $p_j$ treats each waterpoint's detection area as a separate share of a colonist's landing probability, detection areas must not overlap. We therefore thinned waterpoints so that none overlapped, keeping points greedily in priority order (intervention units, then colonised points, then points with observations, then targets, then the rest). Intervention units and natural waterpoints inside the TCZ were always kept, since dropping a spring beside a tank would model that place as controlled.
+
+### Calibration to the Kimberley invasion
+
+@tingley2013 showed that the speed of the invasion is set by $\hat C$ and $r$ together, which are not separately identifiable. With $r$ fixed, we estimated $\hat C$ by rejection approximate Bayesian computation [@beaumont2002] against the invasion of the Kimberley, using exactly the TCZ model structure. The fit used 31,521 Kimberley waterpoints, thinned to 15,698. Simulations started from the 311 waterpoints colonised by 2009 and ran 14 generations, one per wet season from 2009–10 to 2022–23, using the extreme kernel in the two seasons of that period among the top 20% of reference years by wet-season rainfall. Natural waterpoints did not dry. Each simulation was scored by its agreement with observed presence and absence of toads at waterpoints in 2022 and 2023. We drew $\log_{10}\hat C$ first from a wide prior, $\mathcal{N}(3.5, 1)$ (400 simulations), then from $\mathcal{N}(4.45, 0.2)$ (3,000 simulations), and accepted the 5% with the highest agreement. The posterior was $\log_{10}\hat C = 4.47$ (SD 0.019). Accepted simulations agreed with 98.7% of the 2022 and 85.9% of the 2023 observations, and in 2023 erred equally often in each direction, so the simulated front was neither ahead of nor behind the observed one. Each simulation run in this paper draws $\log_{10}\hat C$ from the posterior. The posterior SD reflects only the stochasticity of the fit, not structural uncertainty.
+
+### Forecasting arrival at the TCZ
+
+The forecast ran on permanent waterpoints from @dunlop2025, supplemented with pastoral and other artificial waterpoints digitised from aerial imagery between the invasion front and the TCZ [dataset details to be added]. The invasion front was estimated each year from 2022 to 2026 from nocturnal visual surveys [Phillips, Dempster et al., in prep.], as a line with a shared orientation and a separate position each year. Waterpoints behind the 2026 front were initialised as colonised (@fig-study-area). The northern edge of the invasion was set by assuming toads must round the mouth of the Fitzroy River and spread north from there at their westward rate; the southern edge was set at latitude 19.06° S. Waterpoints north and east of 16.90° S, 123.37° E were excluded: the kernel ignores the sea, and these long-colonised points would otherwise colonise the northern Dampier Peninsula across King Sound. The forecast used the calibration, both kernels, natural-point drying and a random starting reference year per run, with no waterpoint controlled. We ran 1,000 replicates for up to 20 years, each stopping when a waterpoint inside the TCZ was colonised.
+
+![Waterpoints across which the forecast was run. Red dashed lines show the fitted invasion front in each year from 2022 to 2026 (the westernmost is 2026); blue points were initialised as colonised, and the red point is the Fitzroy River mouth anchor. The TCZ is outlined in red.](../out/time-to-tcz.png){#fig-study-area width=80%}
+
+### The TCZ landscape
+
+**Artificial waterpoints.** In May–June 2026 every artificial water source inside the TCZ was audited with each station manager, logging each source and the works needed to make it toad-proof. The audit was repeated with Karajarri and Nyangumarta representatives, who catalogued infrastructure on their country (outstations and the Bidyadanga community), oversaw the planned works and could pause or halt work where cultural heritage was at risk. The audit gave a costed list of works for every site (Supplementary Material S1). Of `r N(sum(units$n_records))` current sites, those inside one fence were grouped as one fenced unit, and three sites the register keeps apart were merged, giving `r nrow(units)` **intervention units**, each one simulated point: `r sum(units$control.type == "fence")` fenced areas and `r sum(units$control.type == "tank")` tanks and troughs, of which `r sum(units$cost.type == "plumbing")` are pipeline items (valves, breathers, mainlines) that fail like tanks. Sites flagged at the cultural audit for a pause had their installation cost doubled. `r sum(units$role == "Monitoring")` units are controlled but monitored at no cost, and are never removed.
+
+**Natural waterpoints.** Mapped permanent water from remote sensing proved unreliable for siting a barrier: perennial water was mapped as permanent, salt water as fresh, and some points were misplaced. We instead located natural water from Traditional Owner knowledge, digitising the springs, soaks and permanent water mapped in *Ngapa Kunangkul: Living Water* [@yu1999] and checking each against aerial imagery. Traditional Owners then classed each point inside the TCZ as *Always Wet*, *Sometimes Dry* or *Don't Know*, in a structured, consented, map-based survey: of 20 points, 10 were Always Wet, 7 Sometimes Dry and 3 Don't Know.
+
+**Drying.** To estimate how drying responds to rainfall, we matched Living Waters points to waterbodies in the Digital Earth Australia Waterbodies product [@krause2021] within 100 m (10 points), scored whether each waterbody dried (0% wet at any valid observation) in each dry season, and fitted a binomial generalised linear mixed model [@bates2015] of drying against standardised wet-season (December–May) rainfall in the current and previous season, with a random intercept for waterbody (258 waterbody-years). Drying became less likely as rainfall rose (current season $b_1 = -1.30$ per SD of 213 mm; previous season $b_2 = -0.78$ per SD of 253 mm). DEA showed open water vanishing at Always Wet points in most dry seasons, which we interpret as springs losing open surface water while keeping water beneath vegetation that toads can use; we therefore used the Traditional Owner classes to decide whether a point can dry, and DEA only for its response to rain. Always Wet points never dry, and nor do unassessed natural points (all outside the TCZ). A Sometimes Dry or Don't Know point dries in year $t$ with probability
+
+$$
+\operatorname{logit}(p_{i,t}) = \operatorname{logit}(p_0) + b_1 x_{i,t} + b_2 x_{i,t-1},
+$$ {#eq-drying}
+
+where $x_{i,t}$ is the anomaly of the point's wet-season rainfall from its own reference mean and $p_0 = 0.25$, an expert judgement of drying in an average year, varied in the sensitivity analysis. $b_1$ and $b_2$ were drawn afresh for each run from their sampling distribution.
+
+**Simulated landscape.** The containment simulations used every waterpoint within 80 km of the TCZ: beyond that the coast to the west and arid country to the east offer no route around the zone. As a worst case, every waterpoint north of the zone started colonised, as if the front already sat on its boundary; waterpoints east and west of the zone were open water; and every waterpoint south of the zone was a target, a run counting as a breach as soon as any target was colonised. After thinning, the landscape held 598 points: the `r nrow(units)` units, 226 colonised at the start, 70 targets and 128 natural waterpoints, 11 of which can dry (@fig-design-map).
+
+### Containment model
+
+Each run lasted $T = 50$ years. Each run started at a random season of the 25-season reference set and cycled through it in order, preserving the real sequence of wet and dry years, and so the lag in @eq-drying. The five reference seasons with the highest regional wet-season rainfall (the top 20%) were extreme years, in which toads disperse under the extreme kernel, built from each waterpoint's maximum rainy days.
+
+After dispersal and colonisation each year, a **control step** decides which colonised waterpoints keep their toads through the dry season:
+
+- A natural waterpoint that can dry loses its toads with probability $p_{i,t}$.
+- A tank and trough fails with probability $\phi_T = 0.01$ a year; otherwise its toads die of dehydration. The rate is lower than the 5% of @southwell2017 because tanks are checked at least fortnightly by pastoralists and the TCZ audits all infrastructure each September, with failures repaired before the end of the dry season; a tank need only be dry for 5–10 days to kill its toads.
+- A fenced area presents a larger target than a point. Following @southwell2017 we gave it the effective radius of a circle of the same area, $r_{\text{eff}} = \sqrt{A/\pi}$, approximating the area of an unsurveyed fence of length $\ell$ as the square $A = (\ell/4)^2$, and used $r_j = \max(r, r_{\text{eff},j})$ in @eq-pj. Colonists then breach the fence individually: the realised number inside is $c^*_j \sim \operatorname{Binomial}(c_j, p_{b,j})$, with
+$$
+p_{b,j} = 1 - (1 - \beta)^{g_j/4},
+$$ {#eq-breach}
+where $g_j$ is the fence's length in km plus its number of gates, $\beta = 0.05$ the breach probability per km and per gate, and the $1/4$ reflects toads, which travel in straight lines, exploring about one side of a square enclosure. A fenced area with $c^*_j \geq 2$ is found at the September audit and triggers an eradication response in October–November. A response fails with probability $\phi_E = 0.0033$: with $N_0 = 660$ toads, a nightly capture probability of 0.45 and 15 nights of searching (the fewest giving a 99% chance of eradication), $\phi_E = 1 - \Pr(X \leq 1)$ for $X \sim \operatorname{Binomial}(660, 0.55^{15})$, since a single toad cannot breed. A failed response leaves the fenced area colonised; it emits colonists the next year and triggers a further response at each later audit while toads persist.
+
+A removed intervention leaves its water uncontrolled: once colonised it keeps its toads and emits colonists. A removed fence keeps its effective radius, because the wet area it encloses remains as large a target, and loses only its breach thinning and control step.
+
+### Costs
+
+Total cost is undiscounted over $T = 50$ years. A breach in year 40 is no less damaging to the country and its custodians than one in year 10, and discounting on time preference alone is a poor basis for decisions about long-term ecological harm. Following the notation of @southwell2017 without its discounting, the cost of retaining unit $i$ of type $k$ is
+
+$$
+\mathcal{C}_i = I_i + V_i\left(m_k T + R_k\right) + E_i, \qquad R_k = \max\left(\lceil T / L_k \rceil - 1,\; 0\right),
+$$ {#eq-cost}
+
+where $I_i$ is the installation cost of the audited works (direct costs, excluding overheads, contingency and escalation), $V_i$ the installation value on which upkeep is charged, $m_k$ the annual maintenance as a fraction of $V_i$, $L_k$ the asset life (so $R_k$ replacements fall inside the horizon) and $E_i$ the eradication cost. $V_i = I_i$ for costed units; sites with no works now still need repair and replacement, and took the median installation cost of costed units of their type (\$60,225 for tanks) or \$1,000 for pipeline items. Tanks have $m = 2\%$ and $L = 30$ years, fences $m = 3\%$ and $L = 20$ years, and pipeline items $m = 20\%$ and $L = 20$ years. Eradication is costed at fenced areas only: each response needs between 0.5 and 8 two-person crews, depending on the fenced area, at \$1,800 per crew-night for 15 nights (\$27,000 per crew per response). A design's eradication cost is the mean over its runs of the responses at each fence times that fence's cost per response. The cost of a design is the sum of $I_i + V_i(m_k T + R_k)$ over its retained units plus its eradication cost.
+
+### Objectives and cost-effectiveness
+
+The design must contain the invasion: we required its breach probability over 50 years, $\Pr(\text{breach})$, to be at most $\alpha = 0.005$. Within that constraint we sought the least-cost design, and report its benefit as toad point-years avoided, $\Delta Y = Y_0 - Y$, where $Y$ is the number of waterpoints occupied by toads summed over all years and points, and $Y_0$ its value when nothing is controlled. Fewer occupied waterpoints aligns with the aspirations of Karajarri to look after their country. We did not monetise these ecological and cultural benefits; instead we report cost-effectiveness,
+
+$$
+CE = \frac{\Delta Y}{\mathcal{C}/10^6},
+$$ {#eq-ce}
+
+the point-years avoided per million dollars.
+
+### Optimisation
+
+We used a backward greedy search, starting from the **full design** in which every audited intervention is in place (@fig-optimiser).
+
+1. **Screen.** The `r n.cand` units with a cost were candidates. Each unit's whole-life cost $\mathcal{C}_i$ (with $E_i$ set to the fence's mean eradication cost in the full design's evaluation) set the order: candidates were tested from most to least expensive, each with 100 runs of the design with that unit removed. A unit was removed if none of the 100 runs breached, and kept, never to be retested, otherwise. Zero breaches in 100 runs bounds the breach probability at about 3% (95% upper bound), so the screen removes units cheaply but cannot by itself guarantee the constraint.
+
+2. **Confirmation.** Small undetected risks accumulate over many removals, so the screened design was confirmed on two independent blocks of 1,000 runs each. While either block found more than 5 breaches (0.5%), one removed unit was restored and both blocks rerun. The unit restored was the one fixing the most breaches per dollar of whole-life cost when the failing blocks' breaching runs were replayed with each removed unit restored in turn (ties to the cheaper unit; if no unit fixed any breach, the most recently removed unit was restored). Two blocks guard against a winner's curse: the search stops at a design that only just passes, so with one block the design is chosen partly for its luck on those runs (Supplementary Material S4).
+
+3. **Evaluation.** The do-nothing, full and optimised designs were each evaluated on 1,000 full-horizon runs on a third independent set of random number streams, giving the costs, point-years and breach probabilities reported here. The optimised and full designs were also evaluated on 10,000 further runs, for a precise breach probability.
+
+All designs were compared with common random numbers: run $k$ used the same random stream, and so the same draw of $\hat C$, starting year and drying response, in every design, so that differences between designs reflect the designs.
+
+### Cost-benefit curve
+
+To show the trade-off between cost, benefit and risk across all designs, not only the optimum, we evaluated a nested sequence of designs on the evaluation's 1,000 runs: the screen's removals in the order the search made them, then the candidates the screen kept, removed in descending whole-life cost in 20 batches until every candidate was removed.
+
+### Sensitivity analysis
+
+The whole optimisation was repeated with one assumption at a time moved to a low and a high value: drying in an average year $p_0$ (0.10, 0.50; base 0.25), tank failure $\phi_T$ (0.5%, 5%; base 1%), fence breach $\beta$ (2.5%, 10%; base 5%), maintenance $m_k$ (halved, doubled) and asset lives $L_k$ (10 years shorter, longer), on the base run's random number streams. $\hat C$, eradication failure and cost, and installation costs were not varied. Details and results are in Supplementary Material S5.
+
+## Results
+
+### Arrival at the TCZ
+
+```{r}
+#| label: arrival
+arr.txt <- if (is.null(arr)) "[forecast pending]" else {
+  med <- arr$year[which(cumsum(arr$runs) >= sum(arr$runs) / 2)[1]]
+  top <- arr[order(-arr$runs), ][1:2, ]
+  sprintf("in %d (median of %s runs); %s of runs arrived in %d or %d, and the earliest arrival was %d",
+          med, N(sum(arr$runs)), P(sum(top$runs) / sum(arr$runs), 0), min(top$year), max(top$year), min(arr$year))
+}
+```
+
+With no intervention, toads first reach the TCZ `r arr.txt` (@fig-arrival).
+
+![Forecast year in which toads first colonise a waterpoint inside the TCZ, with no intervention, from 1,000 simulation runs starting from the 2026 invasion front.](../out/ms/fig-arrival.png){#fig-arrival width=60%}
+
+### The full design
+
+Implementing every audited intervention, `r full$units.retained` units, contains the invasion: no run breached in the 1,000-run evaluation, and `r N(ffull$breaches)` of 10,000 did (`r P(ffull$p.breach)`, 95% CI `r P(ffull$p.lower95)`–`r P(ffull$p.upper95)`; @tbl-designs). It costs `r M(full$cost)` over 50 years: `r M(full$capital)` installation, `r M(full$maintenance)` maintenance and `r M(full$erad.cost)` eradication. Toads occupy `r N(full$py.tcz, 1)` waterpoint-years inside the TCZ over 50 years, against `r N(nothing$py.tcz)` with no intervention.
+
+```{r}
+#| label: tbl-designs
+#| tbl-cap: "Costs and outcomes of the three designs over 50 years (undiscounted). Breaches and point-years are from the 1,000-run evaluation; the 10,000-run breach probability is from a further independent set of runs. CE: toad point-years avoided per $M."
+tab <- data.frame(
+  Design = c("Do nothing", "Full", "Optimised"),
+  Units = c(0, full$units.retained, opt$units.retained),
+  Installation = c("–", M(full$capital), M(opt$capital)),
+  Maintenance = c("–", M(full$maintenance), M(opt$maintenance)),
+  Eradication = c("–", M(full$erad.cost), M(opt$erad.cost)),
+  Total = c("–", M(full$cost), M(opt$cost)),
+  `Breaches /1,000` = c(nothing$breaches, full$breaches, opt$breaches),
+  `Breach prob. (10,000 runs)` = c("100%", sprintf("%s (%s–%s)", P(ffull$p.breach), P(ffull$p.lower95), P(ffull$p.upper95)),
+                                   sprintf("%s (%s–%s)", P(fopt$p.breach), P(fopt$p.lower95), P(fopt$p.upper95))),
+  `Point-years in TCZ` = c(N(nothing$py.tcz), N(full$py.tcz, 1), N(opt$py.tcz, 1)),
+  CE = c("–", N(full$ce.per.million), N(opt$ce.per.million)),
+  check.names = FALSE)
+tab$Installation <- gsub("\\\\", "", tab$Installation); tab$Maintenance <- gsub("\\\\", "", tab$Maintenance)
+tab$Eradication <- gsub("\\\\", "", tab$Eradication); tab$Total <- gsub("\\\\", "", tab$Total)
+knitr::kable(tab, align = "lrrrrrrrrr")
+```
+
+### The optimised design
+
+The screen removed `r sum(glog$decision == "removed")` of `r nrow(glog)` candidates, and the confirmation restored `r nrow(rest)` of them, leaving `r nrow(removed)` units removed (@fig-optimiser). The optimised design keeps `r opt$units.retained` units and costs `r M(opt$cost)`, `r M(full$cost - opt$cost)` (`r P(1 - opt$cost / full$cost, 0)`) less than the full design (@tbl-designs, @fig-design-map). Its breach probability is `r P(fopt$p.breach)` (95% CI `r P(fopt$p.lower95)`–`r P(fopt$p.upper95)`) on 10,000 runs, within the 0.5% constraint. It avoids `r N(opt$py.avoided)` toad point-years, `r P(opt$py.avoided / full$py.avoided, 1)` of the full design's benefit, so its cost-effectiveness is `r N(opt$ce.per.million)` point-years per \$M against `r N(full$ce.per.million)`.
+
+The design removes the two largest fenced areas (Shelamar, 7 sites, and the Shamrock Station perimeter) and `r nrow(removed) - 2` tanks. The fences account for most of the saving: their whole-life costs (`r M(removed$rank.cost[removed$unit_id == "U001"], 1)` and `r M(removed$rank.cost[removed$unit_id == "U002"], 1)`) are dominated by expected eradication responses, and the design's eradication cost falls from `r M(full$erad.cost)` to `r M(opt$erad.cost)`. Removing them buys little breach risk: on a common set of 10,000 runs, the design that kept every other unit breached in `r P(fence.chk$p.breach[1])` of runs with both fences and `r P(fence.chk$p.breach[2])` without them, a difference indistinguishable from zero (Supplementary Material S4). What the fences do prevent is toad occupation inside the zone: point-years in the TCZ rise from `r N(full$py.tcz, 1)` in the full design to `r N(opt$py.tcz, 1)` in the optimised design, and almost all of that rise comes from the two fences: the design that removed only them had `r N(fence.chk$py.tcz[2], 1)` point-years inside the TCZ, against `r N(fence.chk$py.tcz[1], 1)` with them. The `r nrow(removed) - 2` tanks removed lie mostly in the south-west of the zone (@fig-design-map).
+
+![The full design (left) and the optimised design (right). Each intervention unit is drawn at its location, with symbol area proportional to its whole-life cost (installation, 50-year maintenance and, for fences, expected eradication), shape showing the intervention and colour its control in the design; removed units become open water. Grey points are the other waterpoints in the simulated landscape: open water, waterpoints colonised at the start, and targets south of the zone. The TCZ is outlined in black and the 80 km buffer that bounds the simulated landscape is dashed.](../out/ms/fig-design-map.png){#fig-design-map width=100%}
+
+![How the optimiser works, for the base run. (a) The screen: candidates in descending order of whole-life cost, each removed (circles) if 100 runs of the design without it found no breach, and kept (triangles) otherwise. (b) The confirmation: breaches in each of two independent blocks of 1,000 runs, before each restoration; at each step the unit fixing the most breaches per dollar (labelled on the axis) was restored, until both blocks found at most 5 breaches (dashed line).](../out/ms/fig-optimiser.png){#fig-optimiser width=90%}
+
+### Cost, benefit and risk across designs
+
+```{r}
+#| label: curve
+cc.txt <- if (is.null(cc) || !"ce.per.million" %in% names(cc)) "[cost curve pending]" else {
+  path <- cc[cc$path != "final", ]; path <- path[order(path$units.removed), ]
+  g <- path[path$path == "greedy", ]
+  feas <- g[g$p.breach <= 0.005, ]
+  cheapest <- feas[which.min(feas$cost), ]
+  last <- g[g$step == max(g$step), ]
+  beyond1 <- path[path$path == "beyond", ][1, ]
+  sprintf(paste0("Along the search path, the first two removals (the two large fences) cut cost from %s to %s ",
+                 "while the design still met the constraint. The cheapest design on the path that met it cost %s; ",
+                 "the screen's last design, %d removals in, cost %s but breached in %s of runs, which is why the confirmation ",
+                 "restored seven units. Because it restored units by breaches fixed per dollar, rather than undoing the last removals, ",
+                 "the optimised design lies below the path: at %s it has fewer toad point-years inside the TCZ (%s) than path designs ",
+                 "costing more. Removing units the screen had kept raised breach probability steeply: the first batch beyond the screen ",
+                 "(%d units removed, %s) breached in %s of runs."),
+          M(g$cost[g$step == 0]), M(g$cost[g$step == 2]), M(cheapest$cost), last$step, M(last$cost),
+          P(last$p.breach, 1), M(opt$cost), N(opt$py.tcz, 1), beyond1$units.removed, M(beyond1$cost), P(beyond1$p.breach, 0))
+}
+```
+
+`r cc.txt` Among designs that meet the constraint, cost-effectiveness rises as cost falls, and the optimised design is the most cost-effective of the designs evaluated that meet it; cheaper designs reach higher cost-effectiveness only by failing the constraint (@fig-cost-curve).
+
+![Cost, benefit and risk along a nested sequence of designs, from the full design (right) to every candidate removed (left), on the 1,000-run evaluation. Circles follow the screen's removals in the order the search made them; triangles then remove the units the screen kept, in descending whole-life cost. Black points meet the 0.5% breach constraint and white points fail it. The large blue points are the full and optimised designs; the optimised design lies off the path because the confirmation restored seven of the screen's removals. (a) Toad point-years avoided per \$M (log scale). (b) Toad point-years inside the TCZ (log scale). (c) Breach probability with 95% confidence intervals; the dashed line is the 0.5% constraint.](../out/ms/fig-cost-curve.png){#fig-cost-curve width=80%}
+
+### Sensitivity
+
+```{r}
+#| label: sens
+s <- sens; b <- s[s$case == "base", ]
+cost.cases <- s[s$case %in% c("maint-low", "maint-high", "lives-short"), ]
+```
+
+The optimised design was robust to the cost assumptions: halving or doubling maintenance, or shortening asset lives by 10 years, changed the design's cost (`r M(min(cost.cases$cost))`–`r M(max(cost.cases$cost))`) but not its units. The two large fences were removed in every case in which anything could be removed, except that more reliable fences (2.5% breach per km and gate) kept the Shamrock Station fence. If tanks fail 5% a year, the full design itself breaches in `r P(s$breaches[s$case == "tank.fail-high"] / 1000, 1)` of runs and no design meets the constraint: tank reliability is the assumption on which the zone depends. Two cases breached more often than the 0.5% constraint in their evaluation (`r paste(s$breaches[s$breaches > 5 & s$units.removed > 0], collapse = " and ")` in 1,000), showing the residual winner's curse when the search runs to the edge of the constraint (Supplementary Material S5).
+
+## Discussion
+
+[To be drafted by the authors. Points the results raise: the arrival window and the time left to build; tank reliability as the condition for containment; the large fences as a judgement about toad occupation inside the zone rather than breach risk, and the cost of eradication counted only at fences; the risk tolerance as a management choice.]
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

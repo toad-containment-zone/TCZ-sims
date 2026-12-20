@@ -38,6 +38,10 @@ optimisation steps 1–6, with every decision, result table and check.
   - The null model's average front speed matches the observed one (27–28 km a year against 29.3),
     but it doesn't reproduce the year-to-year swings.
   - The public site still shows the September forecast until Phase 5.
+- **Phase 5 paper drafted (2026-12-20).** Methods, results and a supplement in
+  `ms/tcz-optimisation.qmd` and `ms/tcz-optimisation-supplement.qmd`, with figures from
+  `ms-figures.R` and a cost-benefit curve from `tcz-cost-curve.R`. The Introduction and
+  Discussion are left for the authors; the site export, summary report and merge remain.
 - **Phase 4 final runs and sensitivity batch done (2026-12-20).** Confirmation rule (the lead,
   2026-12-19): at most 5 breaches in 1,000 on each of two independent 1,000-run blocks. The base
   design keeps 221 of 240 units for **$49.72M** over 50 years (0.39% breach risk, 95% CI
@@ -270,20 +274,29 @@ The phases are in dependency order: each uses only the outputs of earlier phases
        already done, and writes `summary.csv` comparing each optimised design with the base.
      - That's 10 cases plus the base, each as long as the final run (tens of minutes on 8 cores).
        The smoke batch passes, and every setting moves the full design's results the expected way.
-5. **Methods, results and reporting.**
-   - **Methods** (`ms/tcz-optimisation-methods.qmd`):
-     - the project lead fills the Geoscience Australia dataset names ("XX and YY", "step out
-       details"), the soak count, and the Dunlop et al., Brown et al. and Phillips, Dempster et
-       al. references;
-     - the project lead reviews the "Auditing natural waterpoints" draft;
-     - c ≥ 2 throughout (the simulation model and fence-failure text);
-     - the refit and the forecast changes.
-   - **Results:**
-     - design, cost and CE tables;
-     - breach risk with its bounds;
-     - the eradication share of cost;
-     - sensitivity;
-     - figures: a design map and the arrival-time forecast.
+5. **Methods, results and reporting.** **Paper drafted 2026-12-20.**
+   - **Paper** (`ms/tcz-optimisation.qmd`) and **supplement** (`ms/tcz-optimisation-supplement.qmd`,
+     references in `ms/references.bib`); they replace `ms/tcz-optimisation-methods.qmd`. Full
+     methods and results in paper style, in the notation of Tingley et al. (2013) for spread
+     ($\hat C$ for λ) and Southwell et al. (2017) for costs (undiscounted). Every number is read
+     from `out/` at render time. The supplement holds the site decisions, cost model, seed
+     blocks, the history of the breach rule (S4) and the sensitivity analysis.
+   - **Figures** (`src/tcz-sims/ms-figures.R` → `out/ms/`): study area, arrival forecast,
+     full-vs-optimised design map (colour = control, area = whole-life cost), how the optimiser
+     works (screen and two-block confirmation), and the cost-benefit curve; supplement:
+     sensitivity and units removed per case.
+   - **Cost-benefit curve** (`src/tcz-sims/tcz-cost-curve.R` → `out/optimisation/cost-curve/`):
+     48 nested designs on the evaluation's 1,000 runs (the screen's removals in order, then the
+     kept candidates in 20 batches by whole-life cost). Among designs meeting the 0.5%
+     constraint, the optimised design has the highest CE (310 against 181 for the full design);
+     cheaper designs only score higher by breaching.
+   - The forecast was rerun on 2026-12-20 for the arrival figure: median 2031, earliest 2030,
+     2031–2032 in 94% of runs. Its own `make_plots()` maps failed on a tile download after the
+     results were saved; `out/forecast.*` are current.
+   - **Still for the authors:** Introduction, Discussion, abstract revision, author list, the
+     forecast dataset details, the Phillips, Dempster et al. reference, and checking the Krause
+     2021, Brown 2011 and Yu 1999 references. The Dunlop et al. (2025) supplement couldn't be
+     fetched; align the notation with it once it is to hand.
    - **Program summary report:** short and plain-language. What to build, what it costs, how
      safe it is, and the main assumptions.
    - **Forecast site:** **regenerated on the branch 2026-12-08**, not live yet; it goes live when
@@ -296,6 +309,8 @@ The phases are in dependency order: each uses only the outputs of earlier phases
        radio-tracked toads, and the Kimberley refit with the observed front speed.
      - Run `prep_app_data.R` standalone as `start_year <- 2026; source("shiny/prep_app_data.R")`.
        It needs `start_year` from a `forecast.R` session.
+     - The site data predate the 2026-12-20 forecast rerun; re-export before merging so the site
+       matches the paper.
    - **Merge:** a PR from `tcz-optimisation` into `main`.
 
 ## Open questions
